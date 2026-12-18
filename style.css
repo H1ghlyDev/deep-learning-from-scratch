@@ -198,6 +198,15 @@ details{margin:8px 0;color:var(--dim)}summary{cursor:pointer;font-size:14px;font
 #toast.show{transform:translate(-50%,0)}
 
 .playground{max-width:900px;margin:0 auto;padding:20px 18px 80px}
+/* børne-udgave (enhed 0): større tekst, større robot, flere farver */
+.player.kid .pcontent{font-size:21px;line-height:1.55}
+.player.kid .pcontent h2{font-size:28px}
+.player.kid .talk .face{font-size:84px;animation:bob 2.4s ease-in-out infinite}
+.player.kid .talk .bubble{font-size:22px;font-weight:700;border-color:var(--c);border-width:3px}
+.player.kid .q{font-size:27px}
+.player.kid .opt{font-size:21px;padding:16px 18px}
+.player.kid .opt .k{display:none}
+.player.kid .callout{font-size:20px}
 
 @media(max-width:900px){
   .home{grid-template-columns:1fr}

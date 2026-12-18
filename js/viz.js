@@ -229,7 +229,7 @@
     o = Object.assign({ set: "spiral", h: 12, act: "tanh", lock: false }, o);
     let data, net, timer = null, steps = 0, loss = 0, acc = 0, running = false;
     const G = 40;
-    T(el, "Legeplads: træn et netværk og se grænsen vokse", `<div class="vrow ctl"></div><div class="cvw"></div><div class="vstep"></div>`);
+    T(el, o.kid ? "Bobos træning 🤖" : "Legeplads: træn et netværk og se grænsen vokse", `<div class="vrow ctl"></div><div class="cvw"></div><div class="vstep"></div>`);
     const ctl = $(".ctl", el), C = cv($(".cvw", el), 340, 340);
     const mk = (name) => {
       const r = rngSeed(7), P = []; const n = 200;
@@ -284,24 +284,28 @@
       const { p } = forward(grid), cs = S / G;
       for (let i = 0; i < G; i++) for (let j = 0; j < G; j++) { const q = p[2 * (i * G + j) + 1]; g.fillStyle = `rgba(${Math.round(255 + (28 - 255) * q)},${Math.round(150 + (176 - 150) * q)},${Math.round(0 + 246 * q)},.38)`; g.fillRect(pad + j * cs, pad + i * cs, cs + .6, cs + .6); }
       data.forEach(([x, y, c]) => { g.beginPath(); g.arc(pad + (x + 1.15) / 2.3 * S, pad + (1.15 - y) / 2.3 * S, 4.3, 0, 7); g.fillStyle = c ? "#1cb0f6" : "#ff9600"; g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 1.5; g.stroke(); });
+      if (o.kid) { $(".vstep", el).innerHTML = `<span class="big">🤖 Bobo gætter rigtigt på ${(acc * 100).toFixed(0)}% ${acc > .97 ? "🎉🎉🎉" : acc > .85 ? "😄" : acc > .65 ? "🙂" : "🤔"}</span>${steps === 0 ? "<br>Tryk <b>Lær!</b> og se Bobo blive klogere." : ""}`; return; }
       $(".vstep", el).innerHTML = `Træningsskridt <b>${steps}</b> · tab <b>${loss.toFixed(3)}</b> · nøjagtighed <b style="color:${acc > .95 ? "var(--green-d)" : "inherit"}">${(acc * 100).toFixed(0)}%</b>${o.h === 0 ? " · <i>kun én neuron (en lige streg)</i>" : ` · ${o.h} neuroner × 2 lag`}`;
     };
     const loop = () => { if (!el.isConnected) return; if (running) { for (let k = 0; k < 6; k++) trainStep(); draw(); } timer = requestAnimationFrame(loop); };
     el.__step = n => { for (let k = 0; k < n; k++) trainStep(); draw(); return { steps, loss, acc }; };   // til test
     const reset = () => { data = mk(o.set); init(); trainStep(); steps = 0; draw(); };
     if (!o.lock) {
-      seg(ctl, [["blobs", "Skyer"], ["xor", "XOR"], ["circles", "Cirkler"], ["moons", "Måner"], ["spiral", "Spiral"]], o.set, k => { o.set = k; reset(); });
-      range(ctl, "Neuroner pr. lag", 0, 24, 1, o.h, v => { o.h = v; reset(); }, v => v === 0 ? "ingen" : v);
-      seg(ctl, [["tanh", "tanh"], ["relu", "ReLU"]], o.act, k => { o.act = k; reset(); });
+      seg(ctl, o.kid ? [["blobs", "☁️ Skyer"], ["xor", "🎲 Hjørner"], ["circles", "🎯 Cirkler"], ["moons", "🌙 Måner"], ["spiral", "🌀 Spiral"]] : [["blobs", "Skyer"], ["xor", "XOR"], ["circles", "Cirkler"], ["moons", "Måner"], ["spiral", "Spiral"]], o.set, k => { o.set = k; reset(); });
+      range(ctl, o.kid ? "🧠 Hjerneceller" : "Neuroner pr. lag", o.kid ? 1 : 0, 24, 1, o.h, v => { o.h = v; reset(); }, v => v === 0 ? "ingen" : v);
+      if (!o.kid) seg(ctl, [["tanh", "tanh"], ["relu", "ReLU"]], o.act, k => { o.act = k; reset(); });
     }
-    const pb = btn(ctl, "▶ Træn", () => { running = !running; pb.textContent = running ? "⏸ Pause" : "▶ Træn"; }); if (o.auto) { running = true; pb.textContent = "⏸ Pause"; }
-    btn(ctl, "Nulstil", () => { reset(); });
+    const GO = o.kid ? "▶ Lær!" : "▶ Træn", STOP = o.kid ? "⏸ Stop" : "⏸ Pause";
+    const pb = btn(ctl, GO, () => { running = !running; pb.textContent = running ? STOP : GO; }); if (o.auto) { running = true; pb.textContent = STOP; }
+    btn(ctl, o.kid ? "🔄 Forfra" : "Nulstil", () => { reset(); });
     reset(); loop();
   }
   V["legeplads"] = el => playground(el, {});
   V["legeplads-linje"] = el => playground(el, { set: "blobs", h: 0, lock: true });
   V["legeplads-xor"] = el => playground(el, { set: "xor", h: 8, lock: true });
   V["legeplads-spiral"] = el => playground(el, { set: "spiral", h: 16, lock: true });
+  V["kid-linje"] = el => playground(el, { set: "blobs", h: 0, lock: true, kid: true });
+  V["kid-hjerne"] = el => playground(el, { set: "circles", h: 6, kid: true });
 
   // ============ 11. Beregningsgraf ============
   V["graf"] = el => {
@@ -453,6 +457,104 @@
       $(".flow-s", el).innerHTML = `<div class="flow"><span class="b g">X<small>(${n}, ${d})</small></span><span class="ar">@</span><span class="b bl">W₁<small>(${d}, ${h})</small></span><span class="ar">➜</span><span class="b p">ReLU<small>(${n}, ${h})</small></span><span class="ar">@</span><span class="b bl">W₂<small>(${h}, ${k})</small></span><span class="ar">➜</span><span class="b o">logits<small>(${n}, ${k})</small></span></div>`;
       $(".vstep", el).innerHTML = `Parametre: lag 1 = ${d}·${h}+${h} = <b>${P1.toLocaleString("da")}</b>, lag 2 = ${h}·${k}+${k} = <b>${P2.toLocaleString("da")}</b> → i alt <b>${(P1 + P2).toLocaleString("da")}</b>. Bemærk: batchen n ændrer aldrig antallet af parametre.`;
     };
+    draw();
+  };
+
+  // ================= BØRNE-LEGE (enhed 0) =================
+  const kst = document.createElement("style");
+  kst.textContent = `.pxg{display:inline-grid;gap:4px;margin:4px}.pxg b{width:42px;height:42px;border-radius:9px;cursor:pointer;display:grid;place-items:center;font-weight:900;font-size:18px;border:2px solid #e5e5e5;background:#fff;color:#c4c4c4;user-select:none}
+  .pxg b.on{background:#2b2b2b;color:#fff;border-color:#2b2b2b}.pxg.num b{cursor:default}.emo{font-size:54px;line-height:1.1}.sayit{font-size:22px;font-weight:900;margin:6px 0}
+  .vote{display:flex;align-items:center;gap:12px;margin:8px 0;flex-wrap:wrap}.vote .face{font-size:40px;width:56px;text-align:center}.vote input[type=range]{width:200px}
+  .chipw{border:2px solid var(--line);border-bottom-width:4px;background:#fff;border-radius:14px;padding:8px 14px;font-weight:800;font-size:18px;color:var(--text)}.chipw:hover{background:#eef8ff;border-color:#1cb0f6}`;
+  document.head.appendChild(kst);
+
+  // --- Tegn et billede af tal ---
+  V["pixel"] = el => {
+    const N = 6, g = Array.from({ length: N }, () => Array(N).fill(0));
+    const P = { "😀 Smiley": ["000000", "010010", "000000", "100001", "011110", "000000"], "❤️ Hjerte": ["010010", "111111", "111111", "011110", "001100", "000000"], "➕ Plus": ["001100", "001100", "111111", "111111", "001100", "001100"] };
+    T(el, "Tegn! Klik på firkanterne 🖌️", `<div class="vrow ctl"></div><div class="vrow body" style="align-items:flex-start"></div><div class="vstep"></div>`);
+    const ctl = $(".ctl", el);
+    Object.entries(P).forEach(([n, rows]) => btn(ctl, n, () => { rows.forEach((r, i) => [...r].forEach((c, j) => g[i][j] = +c)); draw(); }));
+    btn(ctl, "🧽 Ryd", () => { g.forEach(r => r.fill(0)); draw(); });
+    const draw = () => {
+      const cell = (i, j, num) => `<b class="${g[i][j] ? "on" : ""}" data-i="${i}" data-j="${j}">${num ? g[i][j] : ""}</b>`;
+      const grid = num => `<div class="pxg ${num ? "num" : ""}" style="grid-template-columns:repeat(${N},42px)">${g.map((r, i) => r.map((_, j) => cell(i, j, num)).join("")).join("")}</div>`;
+      $(".body", el).innerHTML = `<div><div class="vcap">Dit billede 🖼️</div>${grid(false)}</div><div class="vop">➜</div><div><div class="vcap">Det Bobo ser 🤖</div>${grid(true)}</div>`;
+      [...el.querySelectorAll(".pxg:not(.num) b")].forEach(b => b.onclick = () => { g[+b.dataset.i][+b.dataset.j] ^= 1; draw(); });
+      const ones = g.flat().reduce((a, b) => a + b, 0);
+      $(".vstep", el).innerHTML = `⚫ sort = <b>1</b> &nbsp; ⚪ hvid = <b>0</b> &nbsp; — du har ${ones} sorte firkanter.`;
+    };
+    draw();
+  };
+
+  // --- Varmt og koldt ---
+  V["varmt"] = el => {
+    let secret = 1 + Math.floor(Math.random() * 20), tries = 0, guess = 10;
+    T(el, "Gæt Bobos hemmelige tal (1 til 20) 🔥🧊", `<div class="vrow ctl"></div><div class="emo" style="text-align:center">🤔</div><div class="sayit" style="text-align:center"></div><div class="bars"></div>`);
+    const ctl = $(".ctl", el), S = range(ctl, "Dit gæt", 1, 20, 1, 10, v => { guess = v; }, v => v);
+    btn(ctl, "🎯 Gæt!", () => {
+      tries++; const d = Math.abs(guess - secret);
+      const [e, t] = d === 0 ? ["🎉", `DU FANDT DEN! Tallet var ${secret}. (${tries} gæt)`] : d <= 2 ? ["🔥", "Brændende varmt!"] : d <= 5 ? ["☀️", "Varmt!"] : d <= 9 ? ["❄️", "Koldt…"] : ["🧊", "Iskoldt!"];
+      $(".emo", el).textContent = e; $(".sayit", el).textContent = t;
+      $(".bars", el).innerHTML = `<div class="barrow"><span class="l" style="width:110px">Fejl (afstand)</span><div class="bar" style="width:${Math.max(2, d / 19 * 70)}%;background:${d <= 2 ? "#58cc02" : d <= 5 ? "#ff9600" : "#ff4b4b"}"></div><span class="v">${d}</span></div><div class="note">Jo <b>længere væk</b>, jo <b>større fejl</b>. Bobo vil have fejlen til at blive <b>0</b>!</div>`;
+    });
+    btn(ctl, "🔄 Nyt tal", () => { secret = 1 + Math.floor(Math.random() * 20); tries = 0; $(".emo", el).textContent = "🤔"; $(".sayit", el).textContent = "Jeg har valgt et nyt tal!"; $(".bars", el).innerHTML = ""; });
+  };
+
+  // --- Ned ad bakken ---
+  V["bakke"] = el => {
+    let x = -4, n = 0, trail = [-4], msg = "Tryk på en knap for at give bolden et skub ned ad bakken!";
+    T(el, "Rul bolden ned i bunden ⛰️", `<div class="vrow ctl"></div><div class="cvw"></div><div class="sayit"></div>`);
+    const C = cv($(".cvw", el), 520, 230), ctl = $(".ctl", el);
+    const move = lr => { x = x - lr * 2 * x; n++; trail.push(x); if (trail.length > 25) trail.shift();
+      msg = Math.abs(x) > 8 ? "💥 Av! Bolden fløj ud af dalen. For store skridt!" : Math.abs(x) < 0.12 ? `🎉 Bolden er nede i bunden efter ${n} skridt!` : `Skridt ${n}…`; draw(); };
+    btn(ctl, "🐜 Lille skridt", () => move(0.1)); btn(ctl, "🐻 Lagom skridt", () => move(0.4)); btn(ctl, "🦖 Kæmpe skridt", () => move(1.1));
+    btn(ctl, "🔄 Forfra", () => { x = -4; n = 0; trail = [-4]; msg = "Tryk på en knap for at give bolden et skub!"; draw(); });
+    function draw() {
+      const g = C.g; g.clearRect(0, 0, C.w, C.h);
+      const X = v => C.w / 2 + v * 28, Y = v => C.h - 30 - Math.min(v * v, 70) * 2.4;
+      g.fillStyle = "#e8fbd5"; g.beginPath(); g.moveTo(X(-9), C.h); for (let i = -9; i <= 9; i += 0.2) g.lineTo(X(i), Y(i)); g.lineTo(X(9), C.h); g.fill();
+      g.strokeStyle = "#58cc02"; g.lineWidth = 5; g.beginPath(); for (let i = -9; i <= 9; i += 0.2) i > -9 ? g.lineTo(X(i), Y(i)) : g.moveTo(X(i), Y(i)); g.stroke();
+      g.font = "26px sans-serif"; g.textAlign = "center"; g.fillText("🏁", X(0), Y(0) + 24);
+      trail.slice(0, -1).forEach(t => { if (Math.abs(t) < 8.5) { g.fillStyle = "rgba(255,150,0,.35)"; g.beginPath(); g.arc(X(t), Y(t) - 6, 6, 0, 7); g.fill(); } });
+      const out = Math.abs(x) > 8, bx = Math.max(-8.8, Math.min(8.8, x)); g.font = "38px sans-serif"; g.fillText(out ? "💥" : "⚽", X(bx), Y(bx) - 8); g.textAlign = "left";
+      $(".sayit", el).textContent = msg;
+    }
+    draw();
+  };
+
+  // --- Skal vi på tur? (en neuron) ---
+  V["tur"] = el => {
+    const F = [["☀️", "Solen skinner", 3, 1], ["🌧️", "Det regner", -5, 0], ["🍦", "Der er is", 1, 1]];
+    T(el, "Skal vi på tur? Bobos hjernecelle stemmer 🗳️", `<div class="rows"></div><div class="sayit" style="text-align:center"></div><div class="vstep"></div>`);
+    const rows = $(".rows", el);
+    F.forEach((f, i) => { const d = document.createElement("div"); d.className = "vote"; d.innerHTML = `<span class="face">${f[0]}</span><label style="min-width:150px"><input type="checkbox" ${f[3] ? "checked" : ""}> ${f[1]}</label><label>Hvor meget betyder det? 😠<input type="range" min="-5" max="5" step="1" value="${f[2]}">😍 <b>${f[2] > 0 ? "+" : ""}${f[2]}</b></label>`; rows.appendChild(d);
+      const ck = $("input[type=checkbox]", d), rg = $("input[type=range]", d), b = $("b", d);
+      const upd = () => { f[2] = +rg.value; f[3] = ck.checked ? 1 : 0; b.textContent = (f[2] > 0 ? "+" : "") + f[2]; draw(); }; ck.onchange = upd; rg.oninput = upd; });
+    function draw() {
+      const parts = F.filter(f => f[3]).map(f => f[0] + (f[2] > 0 ? "+" : "") + f[2]), sum = F.reduce((a, f) => a + f[3] * f[2], 0);
+      $(".sayit", el).innerHTML = sum > 0 ? "🎉 JA! Vi tager på tur!" : "🏠 Nej, vi bliver hjemme.";
+      $(".vstep", el).innerHTML = `Stemmerne lægges sammen: ${parts.length ? parts.join(" &nbsp; ") : "ingen stemmer"} = <b>${sum}</b>. ${sum > 0 ? "Over 0 betyder JA." : "0 eller under betyder NEJ."}`;
+    }
+    draw();
+  };
+
+  // --- Bobo fortæller en historie (næste-ord-gæt) ---
+  V["robotord"] = el => {
+    const M = { "": [["Katten", 3], ["Hunden", 3], ["Robotten", 2]], Katten: [["sover", 3], ["spiser", 2], ["danser", 1]], Hunden: [["løber", 3], ["spiser", 2], ["synger", 1]], Robotten: [["danser", 3], ["lærer", 3], ["spiser", 1]], sover: [["i sengen", 3], ["på sofaen", 2]], spiser: [["en pizza", 3], ["en is", 3]], danser: [["på månen", 2], ["hele natten", 3]], løber: [["hurtigt", 3], ["i skoven", 2]], synger: [["højt", 3], ["en sang", 2]], lærer: [["nye ting", 3], ["at tælle", 2]] };
+    let words = [];
+    T(el, "Lav en historie med Bobo 📖", `<div class="sayit" style="min-height:44px"></div><div class="vrow opts"></div><div class="bars"></div><div class="vrow ctl"></div>`);
+    const ctl = $(".ctl", el);
+    btn(ctl, "🎲 Lad Bobo vælge", () => { const o = M[words[words.length - 1] || ""]; if (!o) return; const t = o.reduce((a, b) => a + b[1], 0); let r = Math.random() * t; for (const [w, k] of o) { r -= k; if (r <= 0) { words.push(w); break; } } draw(); });
+    btn(ctl, "🔄 Ny historie", () => { words = []; draw(); });
+    function draw() {
+      const last = words[words.length - 1] || "", o = M[last];
+      $(".sayit", el).textContent = words.length ? words.join(" ") + (o ? " …" : ".") : "Hvem skal historien handle om?";
+      $(".opts", el).innerHTML = o ? o.map(([w]) => `<button class="chipw">${w}</button>`).join("") : "<b>🎉 Historien er slut! Tryk Ny historie.</b>";
+      const t = o ? o.reduce((a, b) => a + b[1], 0) : 0;
+      $(".bars", el).innerHTML = o ? `<div class="note">Bobos gæt på næste ord:</div>` + o.map(([w, k]) => `<div class="barrow"><span class="l" style="width:110px">${w}</span><div class="bar" style="width:${k / t * 70}%;background:#ce82ff"></div><span class="v">${Math.round(100 * k / t)}%</span></div>`).join("") : "";
+      [...el.querySelectorAll(".chipw")].forEach(b => b.onclick = () => { words.push(b.textContent); draw(); });
+    }
     draw();
   };
 })();

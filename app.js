@@ -15,7 +15,7 @@
   let lessonNo = 0;
   U.forEach(u => {
     const ls = RAW.filter(l => l.unit === u.n);
-    ls.filter(l => l.kind !== "project").forEach(l => PATH.push({ id: l.id, type: "lesson", unit: u.n, ref: l, num: ++lessonNo }));
+    ls.filter(l => l.kind !== "project").forEach(l => PATH.push({ id: l.id, type: "lesson", unit: u.n, ref: l, num: u.n ? ++lessonNo : 0 }));
     const qs = [].concat(...ls.filter(l => l.kind !== "project").map(l => (l.quiz || []).map(q => Object.assign({}, q))));
     if (qs.length >= 4) PATH.push({ id: "test-" + u.n, type: "test", unit: u.n, qs, ref: { id: "test-" + u.n, title: "Enhedstest", minutes: 8, tasks: [] } });
     ls.filter(l => l.kind === "project").forEach(l => PATH.push({ id: l.id, type: "project", unit: u.n, ref: l }));
@@ -187,11 +187,12 @@
     U.forEach(u => {
       const ns = PATH.filter(n => n.unit === u.n); if (!ns.length) return;
       const ud = ns.filter(nodeDone).length;
-      units += `<section class="unit" style="--c:${u.color}"><div class="unit-banner" style="background:${u.color};border-color:${u.dark}"><span class="ue">${u.emoji}</span><div><h2>Enhed ${u.n}: ${u.title}</h2><p>${u.blurb}</p></div><span class="uprog">${ud}/${ns.length}</span></div><div class="nodes">`;
+      units += `<section class="unit" style="--c:${u.color}"><div class="unit-banner" style="background:${u.color};border-color:${u.dark}"><span class="ue">${u.emoji}</span><div><h2>${u.n ? "Enhed " + u.n + ": " : ""}${u.title}</h2><p>${u.blurb}</p></div><span class="uprog">${ud}/${ns.length}</span></div><div class="nodes">`;
       ns.forEach((n, i) => {
         const pr = nodeProgress(n), isCur = n === cur, cls = ["s1", "s2", "s3", "s4", "s1", "s5", "s6", "s7"][i % 8];
-        const label = n.type === "lesson" ? `${n.num}. ${n.ref.title}` : n.type === "test" ? "Enhedstest" : "Projekt: " + n.ref.title;
-        const sub = n.type === "test" ? "Quiz på hele enheden" : n.type === "project" ? "Byg noget rigtigt" : `ca. ${n.ref.minutes} min · ${(n.ref.tasks || []).length} opgaver`;
+        const label = n.type === "lesson" ? (n.num ? `${n.num}. ` : "") + n.ref.title : n.type === "test" ? (n.unit ? "Enhedstest" : "Mini-quiz ⭐") : "Projekt: " + n.ref.title;
+        const nt = (n.ref.tasks || []).length;
+        const sub = n.type === "test" ? "Quiz på hele enheden" : n.type === "project" ? (n.unit ? "Byg noget rigtigt" : "Lav det selv!") : `ca. ${n.ref.minutes} min` + (nt ? ` · ${nt} opgaver` : " · leg og lær");
         const icon = pr.st === "done" ? (n.type === "project" ? "🏆" : "✓") : nodeIcon(n);
         units += `<a class="node ${n.type} ${pr.st} ${isCur ? "cur" : ""} ${cls}" href="#/${n.id}" style="--c:${u.color};--p:${pr.p}%">${isCur ? '<span class="start">START</span>' : ""}<div class="circle" style="${pr.st === "done" ? "" : ""}"><span>${icon}</span></div><div class="label">${label}</div><div class="sub">${sub}</div></a>`;
       });
@@ -201,8 +202,8 @@
     const badges = BADGES.map(b => `<div class="badge ${have.includes(b.id) ? "on" : ""}" title="${b.d}"><b>${b.e}</b>${b.t}</div>`).join("");
     const s = streakInfo();
     $("#app").innerHTML = topbar() + `<div class="home"><main class="path">
-      <div class="hero"><div class="mascot">🤖</div><h1>Lær deep learning ved at bygge det</h1><p>Små lektioner, levende visualiseringer, quizzer og rigtige projekter. Du skriver koden selv — den kører direkte i din browser og bliver tjekket automatisk.</p>
-      <a class="btn" href="#/${cur.id}">${done ? "Fortsæt" : "Kom i gang"} →</a></div>${units}</main>
+      <div class="hero"><div class="mascot">🤖</div><h1>Lær hvordan robotter lærer! 🎈</h1><p>Sammen med robotten <b>Bobo</b> lærer du alt om kunstig intelligens — med spil, tegninger og sjove ting. <b>Ingen kode i starten!</b></p>
+      <a class="btn" href="#/${cur.id}">${done ? "Fortsæt eventyret" : "Start eventyret"} →</a></div>${units}</main>
       <aside class="side">
         <div class="card" style="display:flex;gap:16px;align-items:center"><div class="ring" style="--p:${pct}"><i>${pct}%</i></div><div><h3 style="margin:0 0 4px">Dit fremskridt</h3><div style="color:var(--dim);font-weight:700;font-size:14px">${done} af ${total} trin klaret<br>${s.count ? "🔥 " + s.count + " dage i træk" + (s.active ? "" : " — øv i dag!") : "Start en stime i dag!"}</div></div></div>
         <div class="card"><h3>Præstationer</h3><div class="badges">${badges}</div></div>
@@ -240,8 +241,8 @@
     if (id === "playground") n = { id, type: "lesson", unit: 1, ref: { id: "playground", title: "Legeplads", tasks: [{ title: "Fri kodning", prompt: "<p>Skriv hvad som helst i Python/NumPy. Brug <code>print(...)</code>, <code>plot(liste, 'titel')</code>, <code>show_image(2d_array, 'titel')</code> og <code>show_boundary(X, y, forudsig_funktion, 'titel')</code>.</p>", starter: "import numpy as np\n\nx = np.arange(10)\nprint(x ** 2)\nplot(x ** 2, 'kvadrater')\n", solution: "", test: "" }] } };
     if (!n) return renderHome();
     const steps = id === "playground" ? [{ t: "code", task: n.ref.tasks[0], i: 0 }] : buildSteps(n);
-    P = { n, l: n.ref, unit: U[n.unit - 1], steps, total: steps.length, idx: 0, done: 0, first: 0, asked: 0, xp: 0, replay: nodeDone(n) && id !== "playground", play: id === "playground" };
-    $("#app").innerHTML = `<div class="player" style="--c:${P.unit.color}"><div class="ptop"><button class="x" title="Luk">✕</button><div class="pbar"><i></i></div></div><div class="pscroll"><div class="pcontent"></div></div><div class="pbottom"><div class="in"><div class="msg"></div><div class="btns"></div></div></div></div>`;
+    P = { n, l: n.ref, unit: U.find(u => u.n === n.unit) || U[0], steps, total: steps.length, idx: 0, done: 0, first: 0, asked: 0, xp: 0, replay: nodeDone(n) && id !== "playground", play: id === "playground" };
+    $("#app").innerHTML = `<div class="player ${P.unit.n === 0 ? "kid" : ""}" style="--c:${P.unit.color}"><div class="ptop"><button class="x" title="Luk">✕</button><div class="pbar"><i></i></div></div><div class="pscroll"><div class="pcontent"></div></div><div class="pbottom"><div class="in"><div class="msg"></div><div class="btns"></div></div></div></div>`;
     document.body.style.overflow = "hidden";
     $(".x").onclick = () => { if (P.done === 0 || P.play || confirm("Afslut lektionen? Du mister fremskridtet i denne lektion (løste opgaver gemmes).")) location.hash = "#/"; };
     if (steps.some(s => s.t === "code")) ensureWorker();
@@ -255,7 +256,7 @@
     const left = $(".msg", b); left.style.display = o.msg ? "" : "block";
   }
   function progress() { $(".pbar i").style.width = Math.round(100 * P.done / P.total) + "%"; }
-  const kick = () => `<div class="kicker">${P.n.type === "test" ? "Enhedstest · Enhed " + P.n.unit : (P.n.type === "project" ? "Projekt" : P.play ? "Legeplads" : "Lektion " + (P.n.num || "")) + " · " + esc(P.l.title)}</div>`;
+  const kick = () => `<div class="kicker">${P.n.type === "test" ? (P.n.unit ? "Enhedstest · Enhed " + P.n.unit : "Mini-quiz") : (P.n.type === "project" ? "Projekt" : P.play ? "Legeplads" : P.n.num ? "Lektion " + P.n.num : "Start her") + " · " + esc(P.l.title)}</div>`;
   function advance() { P.idx++; show(); }
   function requeue(s) { P.steps.push(Object.assign({}, s, { retry: true })); P.total++; }
   function award(n, label) {
@@ -322,6 +323,7 @@
   function showManual(s, c) {
     const { task: t, i } = s;
     c.innerHTML = kick() + `<div class="task"><h2>${esc(t.title)}</h2><div class="prompt">${sugar(t.prompt)}</div>${t.starter ? `<pre><code>${esc(t.starter)}</code></pre>` : ""}</div>`;
+    mountViz(c);
     const go = () => { store.set("done:" + taskKey(P.l, i), true); P.done++; const x = award(10); advance(); if (x) toast("+10 XP"); };
     const btns = [];
     if (t.starter) btns.push({ label: "📋 Kopiér kode", cls: "ghost", fn: () => { navigator.clipboard.writeText(t.starter); toast("Koden er kopieret"); } });
@@ -384,7 +386,7 @@
     const title = n.type === "project" ? "Projekt klaret!" : n.type === "test" ? "Enhedstest klaret!" : "Lektion klaret!";
     $(".pcontent").innerHTML = `<div class="finish"><div class="big">${n.type === "project" ? "🏆" : "🎉"}</div><h1>${title}</h1><p style="color:var(--dim);font-weight:700">${esc(P.l.title)}${P.replay ? " — repetition (ingen XP)" : ""}</p>
       <div class="stats"><div class="stat xp"><div class="h">XP i alt</div><div class="v">⚡ ${P.xp}</div></div><div class="stat ac"><div class="h">Nøjagtighed</div><div class="v">🎯 ${acc}%</div></div><div class="stat st"><div class="h">Dage i træk</div><div class="v">🔥 ${sc}</div></div></div>
-      ${n.type === "project" ? `<div class="callout idea">Du har bygget noget rigtigt. Kopiér din kode med <b>Eksportér min kode</b> på forsiden og læg den på GitHub!</div>` : ""}</div>`;
+      ${n.type === "project" ? (n.unit ? `<div class="callout idea">Du har bygget noget rigtigt. Kopiér din kode med <b>Eksportér min kode</b> på forsiden og læg den på GitHub!</div>` : `<div class="callout idea">🌟 Du er nu Bobos træner! Du ved, hvordan robotter lærer. Klar til at lære at <b>skrive kode</b> i næste enhed?</div>`) : ""}</div>`;
     setBottom({ btns: [{ label: "Tilbage til stien", cls: "ghost", fn: () => location.hash = "#/" }, { label: next ? "Næste: " + (next.type === "test" ? "Enhedstest" : next.ref.title) : "Færdig", cls: "primary", fn: () => location.hash = next ? "#/" + next.id : "#/" }] });
     confetti();
   }
