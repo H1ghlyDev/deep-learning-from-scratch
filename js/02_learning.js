@@ -1,20 +1,43 @@
+// Genereret fra oversatte lektioner. Kode, tests og løsninger er uændrede; teksten er på dansk.
 (function () {
 const R = String.raw;
 const add = l => (window.LESSONS = window.LESSONS || []).push(l);
-const PART = "Part 2 · How machines learn";
 
 add({
-  id: "neuron", part: PART, title: "A single neuron", minutes: 25,
-  theory: R`
-<p>A <b>neuron</b> does three things: (1) multiply each input by a <i>weight</i>, (2) add them up with a <i>bias</i>, (3) squash the result through an <i>activation function</i>.</p>
+  id: "neuron",
+  unit: 2,
+  title: "En enkelt neuron",
+  minutes: 25,
+  cards: [
+    R`<say>Din hjerne har ~86 milliarder neuroner. En <b>kunstig neuron</b> er meget enklere: den vejer sine input, lægger dem sammen og beslutter, hvor «tændt» den er.</say>
+<flow>x₁, x₂ … {g} => gange vægte w{bl} => + bias b{bl} => aktivering (sigmoid){p} => output 0…1{o}</flow>
 <pre><code>z = w1*x1 + w2*x2 + ... + b      # = w @ x + b
-out = activation(z)
-</code></pre>
-<p>The classic squasher is the <b>sigmoid</b>: <code>sigmoid(z) = 1 / (1 + exp(-z))</code>. It turns any number into something between 0 and 1: big positive → near 1, big negative → near 0, zero → 0.5. You can read the output as a probability: "how sure am I that this is a yes?"</p>
-<p>The weights are the "knowledge". Training = finding good weights. First, though, let's pick them by hand to feel what they do. A neuron with weights (1, 1) and bias −1.5 fires only when <i>both</i> inputs are 1 — that is a logical AND gate, built from numbers.</p>
-<div class="callout idea"><b>Big idea:</b> a weight says how much an input matters (and in which direction); the bias says how easily the neuron fires. Everything that follows is just many of these, wired together, with the numbers found automatically.</div>`,
+ud = aktivering(z)</code></pre>
+<p>Tre trin: <b>(1)</b> gang hvert input med en <i>vægt</i>, <b>(2)</b> læg dem sammen med en <i>bias</i>, <b>(3)</b> pres resultatet gennem en <i>aktiveringsfunktion</i>.</p>`,
+    R`<h2>Sigmoid: fra vilkårligt tal til sandsynlighed</h2>
+<p>Den klassiske «presser» er <b>sigmoid</b>: <code>sigmoid(z) = 1 / (1 + exp(-z))</code>. Den laver ethvert tal om til noget mellem 0 og 1: stort positivt → tæt på 1, stort negativt → tæt på 0, nul → 0,5. Du kan læse output som en sandsynlighed: «hvor sikker er jeg på, at svaret er ja?»</p>
+<viz aktivering/>`,
+    {
+      q: "Hvad er <code>sigmoid(0)</code>?",
+      options: ["0", "0,5", "1", "−1"],
+      answer: 1,
+      why: "exp(0) = 1, så 1 / (1 + 1) = 0,5 — «jeg ved det ikke»-punktet."
+    },
+    R`<h2>Leg med en neuron</h2>
+<p>Vægtene er neuronens «viden». At træne = at finde gode vægte. Men først skal du <b>føle</b>, hvad de gør. Prøv at få neuronen til at opføre sig som en <b>OG-port</b> (tændt kun når <i>begge</i> input er 1) — eller tryk på knappen:</p>
+<viz neuron/>
+<tip><b>Stor idé:</b> en vægt siger, hvor meget et input betyder (og i hvilken retning). Biasen siger, hvor let neuronen tænder. Alt det følgende er bare mange af disse, koblet sammen — med tal, der bliver fundet automatisk.</tip>`,
+    {
+      q: "Du har en neuron med vægtene (10, 10). Hvilken bias gør den til en <b>ELLER</b>-port (tændt hvis mindst ét input er 1)?",
+      options: ["−15", "−5", "+15", "0"],
+      answer: 1,
+      why: "Med ét input tændt er z = 10 + b. Med b = −5 giver det z = 5 (tændt), og med ingen input er z = −5 (slukket). Med b = −15 skulle begge være tændt (OG)."
+    }
+  ],
   tasks: [
-    { title: "Sigmoid", prompt: R`<p>Write <code>sigmoid(z)</code> that works on numbers and arrays: <code>1 / (1 + exp(-z))</code>.</p>`,
+    {
+      title: "Sigmoid",
+      prompt: "<p>Skriv <code>sigmoid(z)</code>, der virker på tal og arrays: <code>1 / (1 + exp(-z))</code>.</p>",
       starter: R`import numpy as np
 
 def sigmoid(z):
@@ -26,11 +49,14 @@ def sigmoid(z):
     return 1.0 / (1.0 + np.exp(-z))
 `,
       test: R`s = sigmoid(np.array([-1000., 0., 1000.]))
-assert np.allclose(s, [0, 0.5, 1]), f"got {s}"
-assert not np.any(np.isnan(s)), "NaN appeared"
+assert np.allclose(s, [0, 0.5, 1]), f"fik {s}"
+assert not np.any(np.isnan(s)), "NaN opstod"
 assert abs(sigmoid(1.0) - 0.7310585786) < 1e-6`,
-      hint: "np.exp works on arrays. Very negative z makes exp(-z) huge (inf), and 1/inf is 0 — that's fine." },
-    { title: "The neuron", prompt: R`<p>Write <code>neuron(x, w, b)</code> returning <code>sigmoid(w @ x + b)</code> for a single input vector <code>x</code>.</p>`,
+      hint: "np.exp virker på arrays. Meget negativ z gør exp(-z) kæmpestor (inf), og 1/inf er 0 — det er helt fint."
+    },
+    {
+      title: "Neuronen",
+      prompt: "<p>Skriv <code>neuron(x, w, b)</code>, der returnerer <code>sigmoid(w @ x + b)</code> for en enkelt inputvektor <code>x</code>.</p>",
       setup: R`import numpy as np
 def sigmoid(z):
     return 1.0 / (1.0 + np.exp(-z))`,
@@ -41,11 +67,14 @@ def sigmoid(z):
     return sigmoid(np.dot(w, x) + b)
 `,
       test: R`out = neuron(np.array([1., 2.]), np.array([0.5, -0.25]), 0.0)
-assert abs(out - 0.5) < 1e-9, f"w@x = 0 so the output should be 0.5, got {out}"
+assert abs(out - 0.5) < 1e-9, f"w@x = 0, så outputtet skal være 0.5, fik {out}"
 out = neuron(np.array([2., 2.]), np.array([1., 1.]), 0.0)
-assert abs(out - sigmoid(4.0)) < 1e-9, f"got {out}"`,
-      hint: "z = np.dot(w, x) + b, then sigmoid(z). sigmoid is already defined for you." },
-    { title: "Build an AND gate", prompt: R`<p>Return weights and bias so that the neuron outputs <b>above 0.9</b> for input (1, 1) and <b>below 0.1</b> for (0,0), (0,1), (1,0). Write <code>and_params()</code> returning <code>(w, b)</code> where <code>w</code> is a length-2 array. Pick numbers by hand!</p>`,
+assert abs(out - sigmoid(4.0)) < 1e-9, f"fik {out}"`,
+      hint: "z = np.dot(w, x) + b, og så sigmoid(z). sigmoid er allerede defineret for dig."
+    },
+    {
+      title: "Byg en OG-port",
+      prompt: "<p>Returnér vægte og bias, så neuronen giver <b>over 0,9</b> for input (1, 1) og <b>under 0,1</b> for (0,0), (0,1) og (1,0). Skriv <code>and_params()</code>, der returnerer <code>(w, b)</code>, hvor <code>w</code> er et array med længde 2. Vælg tallene i hånden!</p>",
       setup: R`import numpy as np
 def sigmoid(z):
     return 1.0 / (1.0 + np.exp(-z))
@@ -65,27 +94,71 @@ def neuron(x, w, b):
 w = np.asarray(w, dtype=float)
 for (a, c), want_high in [((0, 0), False), ((0, 1), False), ((1, 0), False), ((1, 1), True)]:
     out = neuron(np.array([a, c], dtype=float), w, b)
-    if want_high: assert out > 0.9, f"input ({a},{c}) should give > 0.9, got {out:.3f}"
-    else: assert out < 0.1, f"input ({a},{c}) should give < 0.1, got {out:.3f}"`,
-      hint: "You want w1*x1 + w2*x2 + b to be strongly positive only when both are 1. Try large equal weights and a negative bias between 'one input on' and 'both on'." },
+    if want_high: assert out > 0.9, f"input ({a},{c}) skal give > 0.9, fik {out:.3f}"
+    else: assert out < 0.1, f"input ({a},{c}) skal give < 0.1, fik {out:.3f}"`,
+      hint: "Du vil have w1*x1 + w2*x2 + b kraftigt positiv kun når begge er 1. Prøv store ens vægte og en negativ bias mellem «ét input tændt» og «begge tændt»."
+    }
   ],
   quiz: [
-    { q: "What does sigmoid(0) equal?", options: ["0", "0.5", "1", "-1"], answer: 1, why: "exp(0) = 1, so 1 / (1 + 1) = 0.5: the 'undecided' point." },
-    { q: "In a neuron, what does the bias do?", options: ["Scales the input", "Shifts how easily it fires, independent of the input", "Chooses the activation", "Nothing, it can be removed"], answer: 1, why: "It is added to the weighted sum. A big negative bias means the neuron needs a lot of input evidence to fire." },
-  ],
+    {
+      q: "Hvad er sigmoid(0)?",
+      options: ["0", "0.5", "1", "-1"],
+      answer: 1,
+      why: "exp(0) = 1, så 1 / (1 + 1) = 0,5: det «uafklarede» punkt."
+    },
+    {
+      q: "Hvad gør bias i en neuron?",
+      options: [
+        "Skalerer input",
+        "Flytter hvor let den tænder, uafhængigt af input",
+        "Vælger aktiveringsfunktionen",
+        "Ingenting, den kan fjernes"
+      ],
+      answer: 1,
+      why: "Den lægges til den vægtede sum. En stor negativ bias betyder, at neuronen skal bruge mange beviser for at tænde."
+    }
+  ]
 });
 
 add({
-  id: "loss", part: PART, title: "Loss: measuring how wrong you are", minutes: 25,
-  theory: R`
-<p>To learn, a network needs a single number that says <b>how wrong it is</b>: the <b>loss</b>. Training means making this number small. Different problems use different losses.</p>
-<p><b>Mean squared error</b> (regression — predicting a number): <code>mean((pred - target)**2)</code>. Squaring makes errors positive and punishes big mistakes extra.</p>
-<p><b>Binary cross-entropy</b> (yes/no questions, with prediction p = probability of "yes"):</p>
-<pre><code>loss = -mean( y*log(p) + (1-y)*log(1-p) )</code></pre>
-<p>If the truth is y=1, only <code>-log(p)</code> counts: p=0.99 costs 0.01, p=0.01 costs 4.6. Being confidently wrong is punished brutally. Because <code>log(0)</code> is minus infinity, clip p into <code>[1e-12, 1-1e-12]</code>.</p>
-<p><b>Accuracy</b> (fraction correct) is what humans care about, but it is flat and jumpy, so we can't train on it. The loss is smooth, so we can follow it downhill. Hold that thought — it is the next lesson.</p>`,
+  id: "loss",
+  unit: 2,
+  title: "Tab: mål hvor forkert du har ret",
+  minutes: 25,
+  cards: [
+    R`<say>For at lære har et netværk brug for <b>ét tal</b>, der siger, hvor forkert det er. Det kaldes <b>tabet</b> (<i>loss</i>). At træne = at gøre det tal lille. Tænk på det som en golfscore: lavere er bedre.</say>
+<h2>Middel-kvadreret fejl (MSE)</h2>
+<p>Bruges til <b>regression</b> (at forudsige et tal): <code>mean((pred - target)**2)</code>. Kvadreringen gør alle fejl positive og straffer store fejl ekstra hårdt.</p>`,
+    R`<h2>Krydsentropi: «ja/nej»-spørgsmål</h2>
+<p>Når modellen svarer med en sandsynlighed p for «ja»:</p>
+<pre><code>tab = -mean( y*log(p) + (1-y)*log(1-p) )</code></pre>
+<p>Er sandheden y=1, tæller kun <code>-log(p)</code>. Træk i p-skyderen og se, hvor hurtigt straffen vokser, når modellen er sikker, men forkert:</p>
+<viz tab/>`,
+    {
+      q: "Sandheden er y = 1, og modellen siger p = 0,01. Hvad er straffen (krydsentropi)?",
+      options: ["Meget lille", "Cirka 0,01", "Stor (omkring 4,6)", "Nul"],
+      answer: 2,
+      why: "−log(0,01) = 4,6. Selvsikkert forkert er dyrt — og det er præcis det pres, vi ønsker."
+    },
+    R`<warn><b>Pas på log(0):</b> <code>log(0)</code> er minus uendelig. Derfor klipper vi p ind i <code>[1e-12, 1-1e-12]</code> med <code>np.clip</code>.</warn>
+<h2>Nøjagtighed vs. tab</h2>
+<p><b>Nøjagtighed</b> (andel rigtige) er det, mennesker interesserer sig for, men den hopper i trin — en lille ændring i en vægt vender sjældent en forudsigelse. Tabet er <b>glat</b>, så vi kan følge det nedad. Husk det: det er næste lektion.</p>`,
+    {
+      q: "Hvorfor kan vi ikke træne direkte på nøjagtighed?",
+      options: [
+        "Den er for langsom at regne ud",
+        "Den ændrer sig i spring, så små vægtændringer ikke giver nogen retning",
+        "Den er altid 50 %",
+        "Den kræver etiketter"
+      ],
+      answer: 1,
+      why: "En lille vægtændring vender sjældent nogen forudsigelser, så der er ingen hældning at følge. Et glat tab fortæller altid, hvilken vej der er nedad."
+    }
+  ],
   tasks: [
-    { title: "Mean squared error", prompt: R`<p>Write <code>mse(pred, target)</code>.</p>`,
+    {
+      title: "Middel-kvadreret fejl",
+      prompt: "<p>Skriv <code>mse(pred, target)</code>.</p>",
       starter: R`import numpy as np
 
 def mse(pred, target):
@@ -98,8 +171,11 @@ def mse(pred, target):
 `,
       test: R`assert abs(mse(np.array([1., 2., 3.]), np.array([1., 2., 5.])) - 4/3) < 1e-9
 assert mse(np.array([2.]), np.array([2.])) == 0`,
-      hint: "Subtract, square, take the mean." },
-    { title: "Binary cross-entropy", prompt: R`<p>Write <code>bce(p, y)</code>: clip <code>p</code> to [1e-12, 1-1e-12] first, then average <code>-(y*log(p) + (1-y)*log(1-p))</code>.</p>`,
+      hint: "Træk fra, kvadrér, tag gennemsnittet."
+    },
+    {
+      title: "Binær krydsentropi",
+      prompt: "<p>Skriv <code>bce(p, y)</code>: klip først <code>p</code> til [1e-12, 1-1e-12], og tag derefter gennemsnittet af <code>-(y*log(p) + (1-y)*log(1-p))</code>.</p>",
       starter: R`import numpy as np
 
 def bce(p, y):
@@ -113,12 +189,15 @@ def bce(p, y):
 `,
       test: R`p = np.array([0.9, 0.2]); y = np.array([1., 0.])
 want = -(np.log(0.9) + np.log(0.8)) / 2
-assert abs(bce(p, y) - want) < 1e-9, f"got {bce(p, y)}, want {want}"
+assert abs(bce(p, y) - want) < 1e-9, f"fik {bce(p, y)}, ville have {want}"
 v = bce(np.array([0.0, 1.0]), np.array([1., 0.]))
-assert np.isfinite(v), "confidently wrong should be a big number, not inf/nan: did you clip?"
+assert np.isfinite(v), "selvsikkert forkert skal give et stort tal, ikke inf/nan: har du brugt clip?"
 assert v > 20`,
-      hint: "np.clip(p, 1e-12, 1-1e-12) keeps log() finite." },
-    { title: "Accuracy", prompt: R`<p>Write <code>accuracy(p, y)</code>: predict 1 when <code>p &gt;= 0.5</code> else 0, and return the fraction that match <code>y</code>.</p>`,
+      hint: "np.clip(p, 1e-12, 1-1e-12) holder log() endelig."
+    },
+    {
+      title: "Nøjagtighed",
+      prompt: "<p>Skriv <code>accuracy(p, y)</code>: forudsig 1 når <code>p &gt;= 0.5</code>, ellers 0, og returnér andelen, der passer med <code>y</code>.</p>",
       starter: R`import numpy as np
 
 def accuracy(p, y):
@@ -129,25 +208,60 @@ def accuracy(p, y):
 def accuracy(p, y):
     return np.mean((p >= 0.5) == (y == 1))
 `,
-      test: R`assert accuracy(np.array([0.9, 0.2, 0.6, 0.4]), np.array([1, 0, 0, 0])) == 0.75`,
-      hint: "(p >= 0.5) is a boolean array. Compare it with y and take the mean." },
+      test: "assert accuracy(np.array([0.9, 0.2, 0.6, 0.4]), np.array([1, 0, 0, 0])) == 0.75",
+      hint: "(p >= 0.5) er et boolsk array. Sammenlign det med y og tag gennemsnittet."
+    }
   ],
   quiz: [
-    { q: "Truth is y = 1 and the model says p = 0.01. Which describes the cross-entropy cost?", options: ["Tiny", "About 0.01", "Large (about 4.6)", "Zero"], answer: 2, why: "-log(0.01) = 4.6. Confident and wrong is expensive, which is exactly the pressure we want." },
-    { q: "Why can't we train directly on accuracy?", options: ["It's too slow to compute", "It changes in jumps, so small weight changes give no useful direction", "It is always 50%", "It needs labels"], answer: 1, why: "A tiny weight change usually flips no predictions, so there is no slope to follow. A smooth loss always tells us which way is downhill." },
-  ],
+    {
+      q: "Sandheden er y = 1, og modellen siger p = 0,01. Hvad beskriver krydsentropi-omkostningen?",
+      options: ["Lille", "Omkring 0,01", "Stor (omkring 4,6)", "Nul"],
+      answer: 2,
+      why: "-log(0,01) = 4,6. Selvsikker og forkert er dyrt, hvilket er præcis det pres, vi vil have."
+    },
+    {
+      q: "Hvorfor kan vi ikke træne direkte på nøjagtighed?",
+      options: [
+        "Den er for langsom at beregne",
+        "Den ændrer sig i spring, så små vægtændringer ikke giver en brugbar retning",
+        "Den er altid 50 %",
+        "Den kræver etiketter"
+      ],
+      answer: 1,
+      why: "En lille ændring vender normalt ingen forudsigelser, så der er ingen hældning at følge. Et glat tab fortæller altid, hvad der er nedad."
+    }
+  ]
 });
 
 add({
-  id: "derivatives", part: PART, title: "Derivatives and the gradient", minutes: 30,
-  theory: R`
-<p>Learning needs one question answered over and over: <b>"if I nudge this weight up a tiny bit, does the loss go up or down, and by how much?"</b> That number is the <b>derivative</b> (the slope). With many weights, the list of slopes — one per weight — is the <b>gradient</b>. It points <i>uphill</i>, so we step the opposite way.</p>
-<p>You don't need to be a calculus expert. You can always measure the slope numerically by nudging:</p>
-<pre><code>slope ≈ ( f(x + h) - f(x - h) ) / (2h)       # h tiny, like 1e-5</code></pre>
-<p>That's the "central difference". It's slow (one extra evaluation per weight) but dead simple and almost always correct, so we use it as a <b>gradient check</b> to catch bugs in the fast formulas (backpropagation) that real networks use. Professionals do exactly this.</p>
-<p>A few derivatives worth remembering: <code>d/dx x² = 2x</code>, <code>d/dx (a·x) = a</code>, <code>d/dx sigmoid(x) = s(1−s)</code>, and the chain rule: if <code>y = f(g(x))</code> then <code>dy/dx = f'(g(x))·g'(x)</code> — slopes multiply along a chain. Backprop is the chain rule, applied carefully.</p>`,
+  id: "derivatives",
+  unit: 2,
+  title: "Afledte og gradienten",
+  minutes: 30,
+  cards: [
+    R`<say>Al læring bunder i ét spørgsmål, der stilles igen og igen: <b>«Hvis jeg skubber lidt til denne vægt, går tabet så op eller ned — og hvor meget?»</b> Svaret er <b>den afledte</b> (hældningen).</say>
+<p>Med mange vægte er listen af hældninger — én pr. vægt — <b>gradienten</b>. Den peger <b>opad</b> (mod højere tab), så vi går i den modsatte retning.</p>
+<div class="callout idea"><b>Billede:</b> Du står på en tåget bjergside. Du kan mærke hældningen under fødderne. Gradienten er pilen, der peger lige op ad. Vi går den modsatte vej.</div>`,
+    R`<h2>Mål hældningen ved at skubbe</h2>
+<p>Du behøver ikke være ekspert i differentialregning. Du kan altid <b>måle</b> hældningen ved at skubbe lidt til x begge veje:</p>
+<pre><code>hældning ≈ ( f(x + h) - f(x - h) ) / (2h)       # h er lille, fx 1e-5</code></pre>
+<p>Det kaldes den «centrale differens». Den er langsom (én ekstra udregning pr. vægt), men dødsimpel og næsten altid rigtig — så vi bruger den som <b>gradient-tjek</b> for at fange fejl i de hurtige formler (backpropagation). Professionelle gør præcis det samme.</p>`,
+    {
+      q: "Gradienten af tabet peger…",
+      options: ["Mod lavere tab", "Mod højere tab (opad)", "Til siden", "Lige på minimum"],
+      answer: 1,
+      why: "Den peger derhen, hvor tabet vokser hurtigst. Derfor <b>trækker</b> vi den fra: et skridt den modsatte vej går nedad."
+    },
+    R`<h2>Et par afledte, du bør kende</h2>
+<table class="t"><tr><th>Funktion</th><th>Hældning</th></tr><tr><td>x²</td><td>2x</td></tr><tr><td>a·x</td><td>a</td></tr><tr><td>sigmoid(x)</td><td>s·(1−s)</td></tr></table>
+<p><b>Kædereglen:</b> hvis <code>y = f(g(x))</code> så er <code>dy/dx = f'(g(x))·g'(x)</code> — hældninger <b>ganges</b> langs en kæde. Backpropagation er bare kædereglen, anvendt omhyggeligt.</p>
+<flow>x{g} => g(x){bl} => f(g(x)){o}</flow>
+<p style="margin-top:-6px;color:var(--dim)">Hvor meget ændrer y sig, når x ændres? Gang hældningen af hvert led.</p>`
+  ],
   tasks: [
-    { title: "Numerical slope", prompt: R`<p>Write <code>slope(f, x, h=1e-5)</code> using the central difference for a function of one number.</p>`,
+    {
+      title: "Numerisk hældning",
+      prompt: "<p>Skriv <code>slope(f, x, h=1e-5)</code>, der bruger den centrale differens for en funktion af ét tal.</p>",
       starter: R`def slope(f, x, h=1e-5):
     pass
 `,
@@ -158,13 +272,16 @@ add({
 assert abs(slope(lambda x: 5 * x + 1, 10.0) - 5.0) < 1e-6
 import math
 assert abs(slope(math.sin, 0.0) - 1.0) < 1e-6`,
-      hint: "(f(x+h) - f(x-h)) / (2*h)" },
-    { title: "Numerical gradient", prompt: R`<p>Write <code>num_grad(f, x, h=1e-5)</code> where <code>x</code> is a NumPy array of any shape and <code>f(x)</code> returns a single number. Return an array the same shape as <code>x</code> holding the slope along each entry. Nudge one entry at a time (loop over <code>x.size</code> using <code>x.flat</code> or <code>np.nditer</code>). Don't modify the caller's <code>x</code> permanently.</p>`,
+      hint: "(f(x+h) - f(x-h)) / (2*h)"
+    },
+    {
+      title: "Numerisk gradient",
+      prompt: "<p>Skriv <code>num_grad(f, x, h=1e-5)</code>, hvor <code>x</code> er et NumPy-array af vilkårlig form og <code>f(x)</code> returnerer ét tal. Returnér et array med samme form som <code>x</code> med hældningen langs hvert element. Skub ét element ad gangen (løb over <code>x.size</code> med <code>x.flat</code> eller <code>np.nditer</code>). Ændr ikke kalderens <code>x</code> permanent.</p>",
       starter: R`import numpy as np
 
 def num_grad(f, x, h=1e-5):
     g = np.zeros_like(x, dtype=float)
-    # for each entry: nudge up, evaluate, nudge down, evaluate, restore
+    # for hvert element: skub op, evaluér, skub ned, evaluér, sæt tilbage
     return g
 `,
       solution: R`import numpy as np
@@ -186,12 +303,15 @@ def num_grad(f, x, h=1e-5):
 x = np.array([[1., -2.], [3., 0.5]])
 g = num_grad(f, x)
 assert g.shape == x.shape
-assert np.allclose(g, 2 * x, atol=1e-5), f"got {g}"
+assert np.allclose(g, 2 * x, atol=1e-5), f"fik {g}"
 w = np.array([1., 2., 3.])
 assert np.allclose(num_grad(lambda w: w @ np.array([4., 5., 6.]), w), [4, 5, 6], atol=1e-5)
-assert np.array_equal(x, [[1., -2.], [3., 0.5]]), "you changed the caller's x!"`,
-      hint: "x.flat[i] lets you index any-shaped array with one number. Put the original value back after each nudge." },
-    { title: "Gradient check", prompt: R`<p>Write <code>rel_error(a, b)</code> returning <code>max |a−b| / max(1e-8, |a|+|b|)</code> elementwise-max across the arrays. This is the standard number professionals use to say "my analytic gradient matches the numerical one" (below about 1e-6 is great).</p>`,
+assert np.array_equal(x, [[1., -2.], [3., 0.5]]), "du ændrede kalderens x!"`,
+      hint: "x.flat[i] lader dig indeksere et array af vilkårlig form med ét tal. Sæt den oprindelige værdi tilbage efter hvert skub."
+    },
+    {
+      title: "Gradient-tjek",
+      prompt: "<p>Skriv <code>rel_error(a, b)</code>, der returnerer <code>max |a−b| / max(1e-8, |a|+|b|)</code> (element for element, og derefter maksimum). Det er standardtallet, professionelle bruger til at sige «min analytiske gradient passer med den numeriske» (under ca. 1e-6 er flot).</p>",
       starter: R`import numpy as np
 
 def rel_error(a, b):
@@ -206,27 +326,68 @@ def rel_error(a, b):
 assert rel_error(a, a) == 0
 assert abs(rel_error(np.array([1.0]), np.array([1.1])) - 0.1 / 2.1) < 1e-9
 assert rel_error(np.array([0.0]), np.array([0.0])) == 0`,
-      hint: "Compute |a-b| / (|a|+|b|) per element, using np.maximum(1e-8, ...) in the denominator, then np.max." },
+      hint: "Beregn |a-b| / (|a|+|b|) pr. element med np.maximum(1e-8, ...) i nævneren, og tag så np.max."
+    }
   ],
   quiz: [
-    { q: "The gradient of the loss points…", options: ["Toward lower loss", "Toward higher loss (uphill)", "Sideways", "At the minimum"], answer: 1, why: "It points where loss rises fastest. So we subtract it: step the opposite way to go downhill." },
-    { q: "Why keep a slow numerical gradient if backprop is faster?", options: ["It is more accurate", "To verify the fast formula has no bugs", "Backprop can't do matrices", "It is required by PyTorch"], answer: 1, why: "A gradient check is how you catch subtle backprop bugs; the network would still 'train' but badly." },
-  ],
+    {
+      q: "Gradienten af tabet peger…",
+      options: ["Mod lavere tab", "Mod højere tab (opad)", "Til siden", "Ved minimum"],
+      answer: 1,
+      why: "Den peger derhen, hvor tabet stiger hurtigst. Derfor trækker vi den fra: et skridt i modsat retning går nedad."
+    },
+    {
+      q: "Hvorfor beholde en langsom numerisk gradient, når backprop er hurtigere?",
+      options: [
+        "Den er mere præcis",
+        "For at kontrollere, at den hurtige formel ikke har fejl",
+        "Backprop kan ikke håndtere matricer",
+        "PyTorch kræver det"
+      ],
+      answer: 1,
+      why: "Et gradient-tjek er sådan, du fanger subtile backprop-fejl; netværket ville stadig «træne», men dårligt."
+    }
+  ]
 });
 
 add({
-  id: "gd", part: PART, title: "Gradient descent", minutes: 30,
-  theory: R`
-<p>You are blindfolded on a hilly field and want the lowest point. You can feel the slope under your feet. Strategy: <b>take a small step downhill, repeat</b>. That is gradient descent — and it is how essentially all neural networks are trained, from this toy to GPT.</p>
-<pre><code>for step in range(steps):
-    g = gradient(x)        # slope at the current spot
-    x = x - lr * g         # step against it
-</code></pre>
-<p><code>lr</code> is the <b>learning rate</b>, the step size. Too small: it crawls. Too big: it overshoots the valley and bounces away — the loss explodes. Finding a good learning rate is one of the most important practical skills in deep learning.</p>
-<p>For <code>f(x) = (x-3)²</code> the gradient is <code>2(x-3)</code>. Starting at 0 with lr=0.1 you move 0 → 0.6 → 1.08 → … → 3. Each step multiplies the remaining distance by <code>1 - 2·lr = 0.8</code>. If lr &gt; 1 the factor's size exceeds 1 and you diverge.</p>
-<p>Use <code>plot(values, 'title')</code> in the exercises to draw a curve — watching the loss fall (or explode) is half the fun.</p>`,
+  id: "gd",
+  unit: 2,
+  title: "Gradient descent",
+  minutes: 30,
+  cards: [
+    R`<say>Forestil dig, at du står med bind for øjnene i et bakket landskab og vil finde det laveste punkt. Du kan mærke hældningen under dine fødder. Strategien: <b>tag et lille skridt nedad, og gentag</b>. Det er gradient descent — og sådan trænes næsten alle neurale netværk, fra dette legetøj til GPT.</say>
+<pre><code>for skridt in range(skridt_antal):
+    g = gradient(x)        # hældningen lige her
+    x = x - lr * g         # gå modsat</code></pre>`,
+    R`<h2>Prøv det selv!</h2>
+<p>Funktionen er <code>f(x) = (x−3)²</code> med minimum i x = 3. Bolden starter i 0. Tryk <b>Kør 30</b> — og prøv så forskellige læringsrater (<code>lr</code>). Hvad sker der ved 0,1? Ved 0,9? Ved 1,1?</p>
+<viz gd/>`,
+    {
+      q: "Du sætter læringsraten <b>meget</b> for højt. Hvad ser du typisk?",
+      options: [
+        "Tabet falder meget langsomt",
+        "Tabet hopper rundt eller eksploderer til kæmpe tal / NaN",
+        "Intet ændrer sig",
+        "Nøjagtigheden bliver perfekt"
+      ],
+      answer: 1,
+      why: "Skridtene skyder over dalen og lander højere oppe på den anden side hver gang."
+    },
+    R`<h2>Hvorfor eksploderer det?</h2>
+<p>For <code>f(x) = (x−3)²</code> er gradienten <code>2(x−3)</code>. Med lr = 0,1 ganges den resterende afstand til 3 med <code>1 − 2·lr = 0,8</code> pr. skridt: 0 → 0,6 → 1,08 → … → 3. Er lr &gt; 1, er faktoren større end 1 i størrelse, og du <b>divergerer</b>.</p>
+<tip>At finde en god læringsrate er en af de vigtigste praktiske færdigheder i deep learning. Brug <code>plot(værdier, 'titel')</code> i opgaverne til at tegne en kurve — at se tabet falde (eller eksplodere) er halvdelen af sjovet.</tip>`,
+    {
+      q: "Hvorfor er der et minus i <code>x = x - lr * grad(x)</code>?",
+      options: ["Kun konvention", "Gradienten peger opad, og vi vil nedad", "For at holde x positiv", "For at gøre det hurtigere"],
+      answer: 1,
+      why: "Gradienten er retningen for den stejleste stigning."
+    }
+  ],
   tasks: [
-    { title: "Gradient descent loop", prompt: R`<p>Write <code>gd(grad, x0, lr, steps)</code>. Start at <code>x0</code>, repeat <code>steps</code> times: <code>x = x - lr * grad(x)</code>. Return the list of every x visited, including the start (length <code>steps + 1</code>). It should work for numbers and NumPy arrays.</p>`,
+    {
+      title: "Gradient descent-løkken",
+      prompt: "<p>Skriv <code>gd(grad, x0, lr, steps)</code>. Start i <code>x0</code>, og gentag <code>steps</code> gange: <code>x = x - lr * grad(x)</code>. Returnér listen af alle besøgte x, inklusive starten (længde <code>steps + 1</code>). Den skal virke for tal og NumPy-arrays.</p>",
       starter: R`def gd(grad, x0, lr, steps):
     path = [x0]
     return path
@@ -240,11 +401,14 @@ add({
     return path
 `,
       test: R`path = gd(lambda x: 2 * (x - 3), 0.0, 0.1, 60)
-assert len(path) == 61, f"path should have steps+1 = 61 entries, has {len(path)}"
-assert abs(path[-1] - 3.0) < 1e-4, f"should end near 3, ended at {path[-1]}"
-plot([(p - 3) ** 2 for p in path], "loss (x-3)^2")`,
-      hint: "Keep a variable x, update it each iteration, and append it to the list." },
-    { title: "A narrow valley", prompt: R`<p>Minimise <code>f(x, y) = x² + 10y²</code> (a long thin valley). Its gradient is <code>[2x, 20y]</code>. Write <code>minimize_bowl(lr, steps)</code> that starts at <code>[5, 5]</code>, uses <code>gd</code> (provided), and returns the final value of <code>f</code>. Then choose a learning rate in the test by trial: <b>a small lr is slow, a large one explodes</b> — try calling your function with a few values and printing.</p>`,
+assert len(path) == 61, f"stien skal have steps+1 = 61 elementer, har {len(path)}"
+assert abs(path[-1] - 3.0) < 1e-4, f"skal ende nær 3, endte ved {path[-1]}"
+plot([(p - 3) ** 2 for p in path], "tab (x-3)^2")`,
+      hint: "Hold en variabel x, opdatér den i hver iteration, og tilføj den til listen."
+    },
+    {
+      title: "En smal dal",
+      prompt: "<p>Minimér <code>f(x, y) = x² + 10y²</code> (en lang, smal dal). Gradienten er <code>[2x, 20y]</code>. Skriv <code>minimize_bowl(lr, steps)</code>, der starter i <code>[5, 5]</code>, bruger <code>gd</code> (givet) og returnerer den endelige værdi af <code>f</code>. Afprøv så forskellige læringsrater: <b>en lille lr er langsom, en stor eksploderer</b> — kald din funktion med et par værdier og print.</p>",
       setup: R`def gd(grad, x0, lr, steps):
     x = x0
     path = [x0]
@@ -271,10 +435,13 @@ def minimize_bowl(lr, steps):
 for lr in [0.001, 0.05, 0.09, 0.11]:
     print(lr, minimize_bowl(lr, 100))
 `,
-      test: R`assert minimize_bowl(0.09, 200) < 1e-6, "with lr=0.09 it should converge"
-assert minimize_bowl(0.11, 100) > 1e6, "with lr=0.11 the steep direction should diverge — check your gradient is [2x, 20y]"`,
-      hint: "The steep direction y has slope 20y, so each step multiplies y by (1 - 20*lr). Past lr=0.1 that factor's size exceeds 1 and y blows up." },
-    { title: "Make it diverge", prompt: R`<p>For <code>f(x) = x²</code> (gradient <code>2x</code>) starting at x = 1, write <code>diverging_lr()</code> that returns a learning rate for which 20 steps of gradient descent make |x| <b>bigger than it started</b>. (Why does this happen? Work out the multiplier per step.)</p>`,
+      test: R`assert minimize_bowl(0.09, 200) < 1e-6, "med lr=0.09 skal den konvergere"
+assert minimize_bowl(0.11, 100) > 1e6, "med lr=0.11 skal den stejle retning divergere — tjek at din gradient er [2x, 20y]"`,
+      hint: "Den stejle retning y har hældning 20y, så hvert skridt ganger y med (1 - 20*lr). Over lr=0.1 bliver faktoren større end 1 i størrelse, og y eksploderer."
+    },
+    {
+      title: "Få den til at eksplodere",
+      prompt: "<p>For <code>f(x) = x²</code> (gradient <code>2x</code>) med start i x = 1 skal du skrive <code>diverging_lr()</code>, der returnerer en læringsrate, hvor 20 skridt gradient descent gør |x| <b>større end da den startede</b>. (Hvorfor sker det? Regn ud, hvad faktoren pr. skridt er.)</p>",
       setup: R`def gd(grad, x0, lr, steps):
     x = x0
     path = [x0]
@@ -290,38 +457,74 @@ assert minimize_bowl(0.11, 100) > 1e6, "with lr=0.11 the steep direction should 
 `,
       test: R`lr = diverging_lr()
 path = gd(lambda x: 2 * x, 1.0, lr, 20)
-assert abs(path[-1]) > 1.0, f"with lr={lr}, |x| ended at {abs(path[-1]):.3g}: that is not diverging"
-plot([abs(p) for p in path], "|x| grows")`,
-      hint: "Each step does x -> x - lr*2x = x*(1 - 2*lr). You need |1 - 2*lr| > 1, i.e. lr > 1." },
+assert abs(path[-1]) > 1.0, f"med lr={lr} endte |x| på {abs(path[-1]):.3g}: det er ikke divergens"
+plot([abs(p) for p in path], "|x| vokser")`,
+      hint: "Hvert skridt gør x -> x - lr*2x = x*(1 - 2*lr). Du skal bruge |1 - 2*lr| > 1, altså lr > 1."
+    }
   ],
   quiz: [
-    { q: "You set the learning rate far too high. What do you typically see?", options: ["Loss decreases very slowly", "Loss bounces around or explodes to huge numbers/NaN", "Nothing changes", "Accuracy is perfect"], answer: 1, why: "Steps overshoot the valley, landing higher up the other side each time." },
-    { q: "In x = x - lr * grad(x), why the minus sign?", options: ["Convention only", "The gradient points uphill and we want to go down", "To keep x positive", "To make it faster"], answer: 1, why: "The gradient is the direction of steepest increase." },
-  ],
+    {
+      q: "Du sætter læringsraten alt for højt. Hvad ser du typisk?",
+      options: [
+        "Tabet falder meget langsomt",
+        "Tabet hopper rundt eller eksploderer til enorme tal/NaN",
+        "Intet ændrer sig",
+        "Nøjagtigheden er perfekt"
+      ],
+      answer: 1,
+      why: "Skridtene skyder over dalen og lander højere oppe på den anden side hver gang."
+    },
+    {
+      q: "I x = x - lr * grad(x), hvorfor minus?",
+      options: ["Kun konvention", "Gradienten peger opad, og vi vil nedad", "For at holde x positiv", "For at gøre det hurtigere"],
+      answer: 1,
+      why: "Gradienten er retningen for den stejleste stigning."
+    }
+  ]
 });
 
 add({
-  id: "linreg", part: PART, title: "Learning a line: linear regression", minutes: 35,
-  theory: R`
-<p>Time for your first real learning program. We have data points <code>(x, y)</code> that lie roughly on a line, and we want the machine to find the slope <code>w</code> and intercept <code>b</code> itself.</p>
-<ol>
-<li>Guess: <code>pred = w*x + b</code> (start with w=0, b=0).</li>
-<li>Measure the loss: <code>L = mean((pred - y)²)</code>.</li>
-<li>Compute the gradient. With <code>err = pred - y</code> the calculus gives:<br><code>dL/dw = 2 * mean(err * x)</code> and <code>dL/db = 2 * mean(err)</code></li>
-<li>Step: <code>w -= lr*dw</code>, <code>b -= lr*db</code>. Repeat.</li>
-</ol>
-<p>With many features, <code>X</code> is (n, d) and <code>w</code> is a vector of length d: <code>pred = X @ w + b</code> and <code>dL/dw = (2/n) * X.T @ err</code> (note the transpose — shapes tell you it must be so: (d, n) @ (n,) = (d,)).</p>
-<p>This is a neural network with one neuron and no activation. Everything later is the same recipe with more parts: <b>predict, measure loss, get gradients, step</b>.</p>`,
+  id: "linreg",
+  unit: 2,
+  title: "Lær en streg: lineær regression",
+  minutes: 35,
+  cards: [
+    R`<say>Nu skal du se din første <b>rigtige lærende maskine</b>. Vi har datapunkter <code>(x, y)</code>, der ligger nogenlunde på en streg, og maskinen skal selv finde hældningen <code>w</code> og forskydningen <code>b</code>.</say>
+<viz linreg/>
+<p>Tryk <b>«Lad maskinen lære»</b> og se linjen rette sig ind. Prøv derefter at gøre det manuelt med skyderne — kan du slå maskinen?</p>`,
+    R`<h2>Opskriften: forudsig → mål → gradient → skridt</h2>
+<ol><li><b>Gæt:</b> <code>pred = w*x + b</code> (start med w=0, b=0).</li>
+<li><b>Mål tabet:</b> <code>L = mean((pred - y)²)</code>.</li>
+<li><b>Gradient.</b> Med <code>err = pred - y</code> giver differentialregningen:<br><code>dL/dw = 2 * mean(err * x)</code> og <code>dL/db = 2 * mean(err)</code></li>
+<li><b>Skridt:</b> <code>w -= lr*dw</code>, <code>b -= lr*db</code>. Gentag.</li></ol>
+<flow>forudsig{g} => mål tab{o} => gradient{p} => opdatér{bl}</flow>`,
+    {
+      q: "Hvilken rækkefølge har de fire trin i én træningsrunde?",
+      options: [
+        "Opdatér → gæt → gradient → tab",
+        "Gæt (forudsig) → tab → gradient → opdatér",
+        "Gradient → opdatér → gæt → tab",
+        "Tab → opdatér → gradient → gæt"
+      ],
+      answer: 1,
+      why: "Først forudsiger vi, så måler vi hvor forkert, så finder vi retningen (gradienten), og til sidst tager vi skridtet."
+    },
+    R`<h2>Mange egenskaber på én gang</h2>
+<p>Med flere egenskaber er <code>X</code> en (n, d)-matrix og <code>w</code> en vektor med længde d: <code>pred = X @ w + b</code> og <code>dL/dw = (2/n) * X.T @ err</code> (bemærk transponeringen — formerne afslører, at det må være sådan: (d, n) @ (n,) = (d,)).</p>
+<div class="callout idea">Dette er et neuralt netværk med <b>én neuron og ingen aktivering</b>. Alt senere er den samme opskrift med flere dele: <b>forudsig, mål tab, find gradienter, tag et skridt</b>.</div>`
+  ],
   tasks: [
-    { title: "Fit a line", prompt: R`<p>Write <code>fit_line(x, y, lr, steps)</code> that learns <code>w</code> and <code>b</code> by gradient descent (start at 0) and returns <code>(w, b)</code>. Plot the loss to watch it learn.</p>`,
+    {
+      title: "Tilpas en streg",
+      prompt: "<p>Skriv <code>fit_line(x, y, lr, steps)</code>, der lærer <code>w</code> og <code>b</code> med gradient descent (start ved 0) og returnerer <code>(w, b)</code>. Plot tabet for at se den lære.</p>",
       starter: R`import numpy as np
 
 def fit_line(x, y, lr, steps):
     w, b = 0.0, 0.0
     losses = []
     for _ in range(steps):
-        pass   # predict, compute error, gradients, update
-    plot(losses, "loss")
+        pass   # forudsig, beregn fejl, gradienter, opdatér
+    plot(losses, "tab")
     return w, b
 `,
       solution: R`import numpy as np
@@ -337,17 +540,20 @@ def fit_line(x, y, lr, steps):
         db = 2 * np.mean(err)
         w -= lr * dw
         b -= lr * db
-    plot(losses, "loss")
+    plot(losses, "tab")
     return w, b
 `,
       test: R`rng = np.random.default_rng(0)
 x = rng.uniform(-1, 1, 200)
 y = 3 * x + 2 + rng.normal(0, 0.1, 200)
 w, b = fit_line(x, y, 0.1, 1500)
-assert abs(w - 3) < 0.1, f"w should be near 3, got {w:.3f}"
-assert abs(b - 2) < 0.1, f"b should be near 2, got {b:.3f}"`,
-      hint: "pred = w*x + b; err = pred - y; dw = 2*mean(err*x); db = 2*mean(err)." },
-    { title: "Many features", prompt: R`<p>Write <code>fit_linear(X, y, lr, steps)</code> for <code>X</code> of shape (n, d). Learn a weight vector <code>w</code> (length d) and bias <code>b</code>. Return <code>(w, b)</code>.</p>`,
+assert abs(w - 3) < 0.1, f"w skal være tæt på 3, fik {w:.3f}"
+assert abs(b - 2) < 0.1, f"b skal være tæt på 2, fik {b:.3f}"`,
+      hint: "pred = w*x + b; err = pred - y; dw = 2*mean(err*x); db = 2*mean(err)."
+    },
+    {
+      title: "Mange egenskaber",
+      prompt: "<p>Skriv <code>fit_linear(X, y, lr, steps)</code> for <code>X</code> med form (n, d). Lær en vægtvektor <code>w</code> (længde d) og bias <code>b</code>. Returnér <code>(w, b)</code>.</p>",
       starter: R`import numpy as np
 
 def fit_linear(X, y, lr, steps):
@@ -375,10 +581,13 @@ X = rng.normal(size=(300, 3))
 true_w = np.array([1.5, -2.0, 0.5])
 y = X @ true_w + 4 + rng.normal(0, 0.05, 300)
 w, b = fit_linear(X, y, 0.1, 500)
-assert np.allclose(w, true_w, atol=0.05), f"w = {w}, want about {true_w}"
+assert np.allclose(w, true_w, atol=0.05), f"w = {w}, ville have ca. {true_w}"
 assert abs(b - 4) < 0.05, f"b = {b}"`,
-      hint: "err = X @ w + b - y has shape (n,). The weight gradient is (2/n) * X.T @ err — shape (d,)." },
-    { title: "R² score", prompt: R`<p>How good is a fit? Write <code>r2(pred, y)</code> = <code>1 - SS_res / SS_tot</code> where <code>SS_res = sum((y-pred)²)</code> and <code>SS_tot = sum((y-mean(y))²)</code>. 1.0 is perfect, 0.0 is "no better than predicting the average".</p>`,
+      hint: "err = X @ w + b - y har form (n,). Vægtgradienten er (2/n) * X.T @ err — form (d,)."
+    },
+    {
+      title: "R²-score",
+      prompt: "<p>Hvor god er en tilpasning? Skriv <code>r2(pred, y)</code> = <code>1 - SS_res / SS_tot</code>, hvor <code>SS_res = sum((y-pred)²)</code> og <code>SS_tot = sum((y-mean(y))²)</code>. 1,0 er perfekt, 0,0 er «ikke bedre end at gætte gennemsnittet».</p>",
       starter: R`import numpy as np
 
 def r2(pred, y):
@@ -393,27 +602,60 @@ def r2(pred, y):
 assert abs(r2(y, y) - 1.0) < 1e-12
 assert abs(r2(np.full(4, y.mean()), y)) < 1e-12
 assert abs(r2(np.array([1., 2., 3., 5.]), y) - (1 - 1 / 5)) < 1e-9`,
-      hint: "Two sums of squares, then 1 - ratio." },
+      hint: "To kvadratsummer, og så 1 - kvotienten."
+    }
   ],
   quiz: [
-    { q: "In the multi-feature gradient (2/n) * X.T @ err, what is the shape of the result for X of shape (n, d)?", options: ["(n,)", "(d,)", "(n, d)", "(1,)"], answer: 1, why: "(d, n) @ (n,) collapses n, leaving (d,): one gradient entry per weight." },
-    { q: "Your loss curve goes down smoothly then flattens. What does that mean?", options: ["It is broken", "Learning has converged (or slowed): extra steps barely help", "The learning rate is too high", "You must restart"], answer: 1, why: "Near the minimum the slope vanishes, so steps shrink. That is healthy." },
-  ],
+    {
+      q: "I multi-egenskab-gradienten (2/n) * X.T @ err, hvilken form har resultatet for X med form (n, d)?",
+      options: ["(n,)", "(d,)", "(n, d)", "(1,)"],
+      answer: 1,
+      why: "(d, n) @ (n,) fjerner n og efterlader (d,): ét gradientelement pr. vægt."
+    },
+    {
+      q: "Din tabskurve falder jævnt og flader så ud. Hvad betyder det?",
+      options: [
+        "Den er i stykker",
+        "Læringen har konvergeret (eller bremset): flere skridt hjælper næsten ikke",
+        "Læringsraten er for høj",
+        "Du skal starte forfra"
+      ],
+      answer: 1,
+      why: "Nær minimum forsvinder hældningen, så skridtene bliver små. Det er sundt."
+    }
+  ]
 });
 
 add({
-  id: "logreg", part: PART, title: "Learning to classify: logistic regression", minutes: 35,
-  theory: R`
-<p>Now the answer is a category (yes/no) instead of a number. A neuron with a sigmoid does exactly this: <code>p = sigmoid(X @ w + b)</code> is the probability of "yes". Train with binary cross-entropy.</p>
-<p>The beautiful fact: for sigmoid + cross-entropy the gradient is almost identical to linear regression's:</p>
-<pre><code>err = p - y                # (n,)   prediction minus truth
+  id: "logreg",
+  unit: 2,
+  title: "Lær at klassificere: logistisk regression",
+  minutes: 35,
+  cards: [
+    R`<say>Nu er svaret en <b>kategori</b> (ja/nej) i stedet for et tal. En neuron med sigmoid gør præcis det: <code>p = sigmoid(X @ w + b)</code> er sandsynligheden for «ja». Vi træner med binær krydsentropi.</say>
+<p>En enkelt neuron tegner en <b>lige streg</b> mellem de to klasser. Se den finde sin vej — tryk Træn:</p>
+<viz legeplads-linje/>`,
+    R`<h2>Det smukke faktum</h2>
+<p>For sigmoid + krydsentropi er gradienten næsten identisk med den lineære regressions:</p>
+<pre><code>err = p - y                # (n,)   forudsigelse minus sandhed
 dw = X.T @ err / n         # (d,)
-db = err.mean()
-</code></pre>
-<p>(Derivation sketch: the sigmoid's slope <code>p(1-p)</code> cancels with the log's slope in the cross-entropy. You will <i>verify</i> this with your own gradient checker rather than taking it on faith.)</p>
-<p>The decision boundary of this model is a straight line (or plane): the points where <code>w@x + b = 0</code>. Real problems are rarely separable by a line — which is exactly why we will add hidden layers in Part 3.</p>`,
+db = err.mean()</code></pre>
+<p>(Skitse af udledningen: sigmoids hældning <code>p(1-p)</code> går ud mod logaritmens hældning i krydsentropien. Du skal <i>verificere</i> det med din egen gradient-tjekker i stedet for at tro på det.)</p>`,
+    {
+      q: "p = 0,9 og y = 1, så er <code>err = p - y</code> lig…",
+      options: ["0,9", "−0,1", "0,1", "1,9"],
+      answer: 1,
+      why: "0,9 − 1 = −0,1. Negativ err betyder «forudsigelsen er for lav», så opdateringen hæver vægtene på de input."
+    },
+    R`<h2>Grænsen er en lige linje — og det er et problem</h2>
+<p>Modellens <b>beslutningsgrænse</b> er punkterne, hvor <code>w@x + b = 0</code> — en ret linje (eller et fladt plan). Prøv at lade én neuron løse <b>cirkler</b> eller <b>XOR</b>, og se den fejle:</p>
+<viz legeplads/>
+<p style="color:var(--dim)">Sæt «Neuroner pr. lag» til <b>ingen</b> (én neuron) og vælg «Cirkler». Skru så op for neuronerne — nu kan den bøje grænsen! Det er hele pointen med de skjulte lag i enhed 3.</p>`
+  ],
   tasks: [
-    { title: "Logistic gradients", prompt: R`<p>Write <code>logistic_grads(X, y, w, b)</code> returning <code>(dw, db)</code> for the mean binary cross-entropy of <code>p = sigmoid(X @ w + b)</code>. The test compares you against a numerical gradient.</p>`,
+    {
+      title: "Logistiske gradienter",
+      prompt: "<p>Skriv <code>logistic_grads(X, y, w, b)</code>, der returnerer <code>(dw, db)</code> for den gennemsnitlige binære krydsentropi af <code>p = sigmoid(X @ w + b)</code>. Testen sammenligner dig med en numerisk gradient.</p>",
       setup: R`import numpy as np
 def sigmoid(z):
     return 1.0 / (1.0 + np.exp(-z))
@@ -440,10 +682,13 @@ w = rng.normal(size=4); b = 0.3
 dw, db = logistic_grads(X, y, w, b)
 nw = num_grad(lambda w_: bce(sigmoid(X @ w_ + b), y), w)
 nb = num_grad(lambda b_: bce(sigmoid(X @ w + b_[0]), y), np.array([b]))[0]
-assert np.allclose(dw, nw, atol=1e-6), f"dw wrong.\nyours:    {dw}\nnumerical: {nw}"
-assert abs(db - nb) < 1e-6, f"db wrong: {db} vs numerical {nb}"`,
-      hint: "p = sigmoid(X @ w + b); err = p - y; dw = X.T @ err / n; db = err.mean()." },
-    { title: "Train a classifier", prompt: R`<p>Two clouds of points: class 0 around (−2, −2), class 1 around (2, 2). Write <code>train_logistic(X, y, lr, steps)</code> that learns <code>w, b</code> using the provided <code>logistic_grads</code>, and returns them.</p>`,
+assert np.allclose(dw, nw, atol=1e-6), f"dw er forkert.\ndin:      {dw}\nnumerisk: {nw}"
+assert abs(db - nb) < 1e-6, f"db er forkert: {db} mod numerisk {nb}"`,
+      hint: "p = sigmoid(X @ w + b); err = p - y; dw = X.T @ err / n; db = err.mean()."
+    },
+    {
+      title: "Træn en klassifikator",
+      prompt: "<p>To skyer af punkter: klasse 0 omkring (−2, −2), klasse 1 omkring (2, 2). Skriv <code>train_logistic(X, y, lr, steps)</code>, der lærer <code>w, b</code> med den givne <code>logistic_grads</code>, og returnér dem.</p>",
       setup: R`import numpy as np
 def sigmoid(z):
     return 1.0 / (1.0 + np.exp(-z))
@@ -472,10 +717,13 @@ X = np.vstack([rng.normal(-2, 1, (100, 2)), rng.normal(2, 1, (100, 2))])
 y = np.array([0.] * 100 + [1.] * 100)
 w, b = train_logistic(X, y, 0.1, 500)
 acc = np.mean((sigmoid(X @ w + b) >= 0.5) == (y == 1))
-assert acc > 0.97, f"accuracy only {acc:.2%}"
-assert np.all(w > 0), f"both weights should be positive, got {w}"`,
-      hint: "Each step: dw, db = logistic_grads(X, y, w, b); w -= lr*dw; b -= lr*db." },
-    { title: "The decision boundary", prompt: R`<p>The boundary is where <code>w1*x + w2*y + b = 0</code>. Write <code>boundary_y(w, b, x)</code> returning the y-value on that line for a given x (assume <code>w[1] != 0</code>).</p>`,
+assert acc > 0.97, f"nøjagtigheden er kun {acc:.2%}"
+assert np.all(w > 0), f"begge vægte skal være positive, fik {w}"`,
+      hint: "I hvert skridt: dw, db = logistic_grads(X, y, w, b); w -= lr*dw; b -= lr*db."
+    },
+    {
+      title: "Beslutningsgrænsen",
+      prompt: "<p>Grænsen er der, hvor <code>w1*x + w2*y + b = 0</code>. Skriv <code>boundary_y(w, b, x)</code>, der returnerer y-værdien på den linje for et givet x (antag <code>w[1] != 0</code>).</p>",
       starter: R`def boundary_y(w, b, x):
     pass
 `,
@@ -485,11 +733,22 @@ assert np.all(w > 0), f"both weights should be positive, got {w}"`,
       test: R`w = np.array([1.0, 2.0]); b = -4.0
 assert abs(boundary_y(w, b, 0.0) - 2.0) < 1e-9
 assert abs(boundary_y(w, b, 4.0) - 0.0) < 1e-9`,
-      hint: "Solve w[0]*x + w[1]*y + b = 0 for y." },
+      hint: "Løs w[0]*x + w[1]*y + b = 0 for y."
+    }
   ],
   quiz: [
-    { q: "A single neuron with sigmoid can separate classes only if…", options: ["There are exactly two classes", "A straight line (plane) can split them", "The data is normalised", "n is large"], answer: 1, why: "Its boundary is w@x + b = 0 — flat. Curved boundaries need hidden layers." },
-    { q: "p = 0.9 and y = 1, so err = p - y is…", options: ["0.9", "-0.1", "0.1", "1.9"], answer: 1, why: "0.9 − 1 = −0.1. Negative err means 'prediction too low', so the update raises the weights on those inputs." },
-  ],
+    {
+      q: "En enkelt neuron med sigmoid kan kun adskille klasser, hvis…",
+      options: ["Der er præcis to klasser", "En ret linje (plan) kan dele dem", "Data er normaliseret", "n er stor"],
+      answer: 1,
+      why: "Dens grænse er w@x + b = 0 — flad. Krumme grænser kræver skjulte lag."
+    },
+    {
+      q: "p = 0,9 og y = 1, så er err = p - y…",
+      options: ["0,9", "-0,1", "0,1", "1,9"],
+      answer: 1,
+      why: "0,9 − 1 = −0,1. Negativ err betyder «forudsigelsen er for lav», så opdateringen hæver vægtene på de input."
+    }
+  ]
 });
 })();

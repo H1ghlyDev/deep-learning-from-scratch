@@ -1,35 +1,40 @@
+// Genereret fra oversatte lektioner. Kode, tests og løsninger er uændrede; teksten er på dansk.
 (function () {
 const R = String.raw;
 const add = l => (window.LESSONS = window.LESSONS || []).push(l);
-const PART = "Part 6 · PyTorch: the real thing (run on your PC or Colab)";
-
-const HOWTO = R`<div class="callout warn"><b>These exercises run outside the browser.</b> Two easy ways: (1) <b>Google Colab</b> — open colab.research.google.com, make a new notebook, paste the code into a cell, press Shift+Enter (Runtime → Change runtime type → GPU for a free GPU). (2) Your own PC: <code>pip install torch torchvision</code>, save the code as a <code>.py</code> file and run <code>python file.py</code>. Press "I ran it and understood it" when you have seen the output and can explain every line. Then <b>change something and predict what happens</b> — that is where the learning is.</div>`;
-
-const SPIRAL = R`def make_spiral(n=100, k=3, seed=0):
-    rng = np.random.default_rng(seed)
-    X = np.zeros((n * k, 2)); y = np.zeros(n * k, dtype=int)
-    for c in range(k):
-        ix = range(n * c, n * (c + 1))
-        r = np.linspace(0.0, 1, n)
-        t = np.linspace(c * 4, (c + 1) * 4, n) + rng.normal(size=n) * 0.2
-        X[ix] = np.c_[r * np.sin(t), r * np.cos(t)]
-        y[ix] = c
-    return X, y
-`;
 
 add({
-  id: "torch-basics", part: PART, title: "PyTorch tensors and autograd", minutes: 40,
-  theory: HOWTO + R`
-<p>PyTorch is, conceptually, <b>exactly what you built</b>: a <code>Tensor</code> is a <code>Value</code> that holds a whole array instead of one number, <code>.backward()</code> walks the recorded graph in reverse, and <code>.grad</code> holds the result. It adds GPU support, thousands of optimised operations, and ready-made layers.</p>
-<ul>
-<li><code>torch.tensor(...)</code>, <code>torch.randn(shape)</code>, <code>torch.zeros(shape)</code>: create tensors. Same shape rules as NumPy.</li>
-<li><code>requires_grad=True</code>: "record operations on this so I can differentiate".</li>
-<li><code>loss.backward()</code>: fills <code>.grad</code> on every such tensor. Gradients <i>accumulate</i>, so zero them each step (<code>opt.zero_grad()</code>).</li>
-<li><code>with torch.no_grad():</code>: do arithmetic without recording (parameter updates, evaluation).</li>
-<li><code>x.to("cuda")</code>: move to the GPU. The model and data must be on the same device.</li>
-</ul>`,
+  id: "torch-basics",
+  unit: 6,
+  title: "PyTorch-tensorer og autograd",
+  minutes: 40,
+  cards: [
+    "<warn><b>Disse opgaver kører uden for browseren.</b> To nemme veje: (1) <b>Google Colab</b> — åbn colab.research.google.com, lav en ny notebook, indsæt koden i en celle og tryk Shift+Enter (Runtime → Change runtime type → GPU giver en gratis GPU). (2) Din egen pc: <code>pip install torch torchvision</code>, gem koden som en <code>.py</code>-fil og kør <code>python fil.py</code>. Tryk «Jeg har kørt den og forstået den», når du har set outputtet og kan forklare hver linje. <b>Ændr så noget og forudsig, hvad der sker</b> — det er dér, læringen sker.</warn>",
+    R`<say>PyTorch er, rent begrebsmæssigt, <b>præcis det, du selv har bygget</b>: en <code>Tensor</code> er en <code>Value</code>, der rummer et helt array i stedet for ét tal; <code>.backward()</code> går baglæns gennem den optagne graf; og <code>.grad</code> rummer resultatet. Oven i det får du GPU-understøttelse, tusindvis af optimerede operationer og færdige lag.</say>
+<table class="t"><tr><th>Din motor</th><th>PyTorch</th></tr><tr><td><code>Value(2.0)</code></td><td><code>torch.tensor(2.0, requires_grad=True)</code></td></tr><tr><td><code>L.backward()</code></td><td><code>L.backward()</code></td></tr><tr><td><code>a.grad</code></td><td><code>a.grad</code></td></tr><tr><td>enkelte tal</td><td>hele arrays, på CPU eller GPU</td></tr></table>`,
+    R`<h2>De vigtigste byggesten</h2>
+<ul><li><code>torch.tensor(...)</code>, <code>torch.randn(form)</code>, <code>torch.zeros(form)</code>: lav tensorer. Samme formregler som NumPy.</li>
+<li><code>requires_grad=True</code>: «optag operationer på denne, så jeg kan differentiere».</li>
+<li><code>loss.backward()</code>: fylder <code>.grad</code> på hver sådan tensor. Gradienter <i>akkumulerer</i>, så nulstil dem hvert skridt (<code>opt.zero_grad()</code>).</li>
+<li><code>with torch.no_grad():</code>: regn uden at optage (parameteropdateringer, evaluering).</li>
+<li><code>x.to("cuda")</code>: flyt til GPU'en. Model og data skal være på samme enhed.</li></ul>`,
+    {
+      q: "Hvorfor pakker vi parameteropdateringer ind i <code>torch.no_grad()</code>?",
+      options: [
+        "Kun for hastighed",
+        "Selve opdateringen skal ikke optages som en del af beregningsgrafen",
+        "Kræves på CPU'er",
+        "For at undgå NaN"
+      ],
+      answer: 1,
+      why: "Ellers ville PyTorch spore opdateringen, og grafen ville vokse for evigt (og in-place-opdateringer af blade giver fejl)."
+    }
+  ],
   tasks: [
-    { manual: true, title: "Autograd gives your numbers", prompt: R`<p>Run this. The gradients must match your hand-derived values and your own <code>Value</code> engine (6, −4, −2, 4). Then change the numbers and check one by hand.</p>`,
+    {
+      title: "Autograd giver dine tal",
+      prompt: "<p>Kør dette. Gradienterne skal matche dine håndregnede værdier og din egen <code>Value</code>-motor (6, −4, −2, 4). Ændr derefter tallene og tjek én i hånden.</p>",
+      manual: true,
       starter: R`import torch
 
 a = torch.tensor(2.0, requires_grad=True)
@@ -46,8 +51,13 @@ w = torch.randn(4, 2, requires_grad=True)
 y = (x @ w).relu().sum()
 y.backward()
 print(w.grad.shape, x.dtype, x.device)
-` },
-    { manual: true, title: "Linear regression with autograd", prompt: R`<p>The same line-fitting you did with hand-written gradients, but PyTorch computes them. Check you get w ≈ 3, b ≈ 2. Try removing the two <code>.zero_()</code> lines and see what breaks, then explain why.</p>`,
+`,
+      hint: ""
+    },
+    {
+      title: "Lineær regression med autograd",
+      prompt: "<p>Samme stregtilpasning som du lavede med håndskrevne gradienter, men nu regner PyTorch dem. Tjek, at du får w ≈ 3, b ≈ 2. Prøv at fjerne de to <code>.zero_()</code>-linjer og se, hvad der går i stykker — og forklar hvorfor.</p>",
+      manual: true,
       starter: R`import torch
 torch.manual_seed(0)
 x = torch.rand(200, 1) * 2 - 1
@@ -66,8 +76,13 @@ for step in range(500):
         w.grad.zero_()
         b.grad.zero_()
 print(w.item(), b.item(), loss.item())
-` },
-    { manual: true, title: "Cross-check against your NumPy backprop", prompt: R`<p>Professionals do this all the time: compare your own gradient code with the framework's. This runs the 2-layer MLP gradient from Part 3 in NumPy and in PyTorch. The printed differences should be ~1e-9 or smaller. If you ever write a new layer, this is the test.</p>`,
+`,
+      hint: ""
+    },
+    {
+      title: "Kryds-tjek mod din NumPy-backprop",
+      prompt: "<p>Professionelle gør det hele tiden: sammenlign din egen gradientkode med frameworkets. Dette kører 2-lags MLP-gradienten fra enhed 3 både i NumPy og i PyTorch. De udskrevne forskelle skal være ~1e-9 eller mindre. Skriver du nogensinde et nyt lag, er det her testen.</p>",
+      manual: true,
       starter: R`import numpy as np, torch
 import torch.nn.functional as F
 
@@ -94,36 +109,92 @@ loss = F.cross_entropy(out, torch.tensor(y))
 loss.backward()
 for k in P:
     print(k, "max difference:", np.abs(T[k].grad.numpy() - g[k]).max())
-` },
+`,
+      hint: ""
+    }
   ],
   quiz: [
-    { q: "What is the main difference between your Value class and torch.Tensor?", options: ["They do different maths", "Tensor holds whole arrays and runs on GPUs, with thousands of optimised ops — same autograd idea", "Tensor can't compute gradients", "Value is faster"], answer: 1, why: "Same algorithm (reverse-mode autodiff). PyTorch is the industrial-strength version." },
-    { q: "Why wrap parameter updates in torch.no_grad()?", options: ["Speed only", "Updating weights shouldn't itself be recorded as part of the computation graph", "It's required for CPUs", "To avoid NaN"], answer: 1, why: "Otherwise PyTorch would track the update and the graph would grow forever (and in-place updates of leaf tensors raise errors)." },
-  ],
+    {
+      q: "Hvad er hovedforskellen på din Value-klasse og torch.Tensor?",
+      options: [
+        "De regner forskellig matematik",
+        "Tensor rummer hele arrays og kører på GPU'er med tusindvis af optimerede operationer — samme autograd-idé",
+        "Tensor kan ikke beregne gradienter",
+        "Value er hurtigere"
+      ],
+      answer: 1,
+      why: "Samme algoritme (reverse-mode autodiff). PyTorch er den industrielle version."
+    },
+    {
+      q: "Hvorfor pakke parameteropdateringer ind i torch.no_grad()?",
+      options: [
+        "Kun hastighed",
+        "Opdatering af vægte må ikke selv optages som del af beregningsgrafen",
+        "Kræves på CPU'er",
+        "For at undgå NaN"
+      ],
+      answer: 1,
+      why: "Ellers ville PyTorch spore opdateringen, og grafen ville vokse uendeligt (og in-place-opdateringer af blad-tensorer giver fejl)."
+    }
+  ]
 });
 
 add({
-  id: "torch-train", part: PART, title: "nn.Module and the training loop", minutes: 50,
-  theory: HOWTO + R`
-<p>PyTorch gives you building blocks so you rarely write backprop or optimizers yourself:</p>
-<ul>
-<li><code>nn.Linear(in, out)</code>: a layer with weights and bias. <code>nn.ReLU()</code>, <code>nn.Dropout(p)</code>, <code>nn.LayerNorm(d)</code>.</li>
-<li><code>nn.Sequential(...)</code> chains layers; a custom <code>class Net(nn.Module)</code> with <code>forward</code> gives full control.</li>
-<li><code>nn.CrossEntropyLoss()</code> takes raw logits and integer labels (softmax built in).</li>
+  id: "torch-train",
+  unit: 6,
+  title: "nn.Module og træningsløkken",
+  minutes: 50,
+  cards: [
+    "<warn><b>Disse opgaver kører uden for browseren.</b> To nemme veje: (1) <b>Google Colab</b> — åbn colab.research.google.com, lav en ny notebook, indsæt koden i en celle og tryk Shift+Enter (Runtime → Change runtime type → GPU giver en gratis GPU). (2) Din egen pc: <code>pip install torch torchvision</code>, gem koden som en <code>.py</code>-fil og kør <code>python fil.py</code>. Tryk «Jeg har kørt den og forstået den», når du har set outputtet og kan forklare hver linje. <b>Ændr så noget og forudsig, hvad der sker</b> — det er dér, læringen sker.</warn>",
+    R`<say>PyTorch giver dig byggeklodser, så du sjældent selv skriver backprop eller optimerere. Træning i PyTorch er altid det samme <b>fem-liners hjerteslag</b>:</say>
+<pre><code>opt.zero_grad()                      # 1. nulstil gamle gradienter
+loss = loss_fn(model(x), y)          # 2. frem + tab
+loss.backward()                      # 3. baglæns
+opt.step()                           # 4. opdatér vægtene</code></pre>
+<flow>zero_grad{r} => forward + tab{g} => backward{p} => step{bl}</flow>`,
+    {
+      type: "order",
+      q: "Sæt PyTorch-træningsskridtet i rækkefølge:",
+      items: ["opt.zero_grad()", "loss = loss_fn(model(x), y)", "loss.backward()", "opt.step()"],
+      why: "Nulstil → frem og tab → baglæns → opdatér. Glemmer du zero_grad(), hober gradienterne sig op."
+    },
+    R`<h2>Værktøjskassen</h2>
+<ul><li><code>nn.Linear(ind, ud)</code>: et lag med vægte og bias. <code>nn.ReLU()</code>, <code>nn.Dropout(p)</code>, <code>nn.LayerNorm(d)</code>.</li>
+<li><code>nn.Sequential(...)</code> kæder lag; en egen <code>class Net(nn.Module)</code> med <code>forward</code> giver fuld kontrol.</li>
+<li><code>nn.CrossEntropyLoss()</code> tager rå logits og heltalsetiketter (softmax er bygget ind).</li>
 <li><code>torch.optim.Adam(model.parameters(), lr=...)</code>.</li>
-<li><code>model.train()</code> / <code>model.eval()</code> switch dropout etc. on/off. Use <code>with torch.no_grad():</code> when evaluating.</li>
-</ul>
-<p>The five-line heartbeat of nearly all deep learning:</p>
-<pre><code>opt.zero_grad()
-loss = loss_fn(model(x), y)
-loss.backward()
-opt.step()</code></pre>`,
+<li><code>model.train()</code> / <code>model.eval()</code> tænder/slukker dropout osv. Brug <code>with torch.no_grad():</code> ved evaluering.</li></ul>`,
+    {
+      q: "Hvad gør <code>model.eval()</code>?",
+      options: [
+        "Evaluerer nøjagtigheden",
+        "Skifter lag som dropout til inferens-opførsel",
+        "Fryser alle vægte",
+        "Flytter den til GPU'en"
+      ],
+      answer: 1,
+      why: "Dropout skal være slukket ved test. (eval() stopper ikke gradienter; brug torch.no_grad() til det.)"
+    }
+  ],
   tasks: [
-    { manual: true, title: "The spiral, in PyTorch", prompt: R`<p>Your Part 3 network, in 12 lines. Compare how much code you saved. Then experiment: change the width, remove a ReLU (what happens?), try <code>lr=0.1</code> and <code>lr=1e-4</code>.</p>`,
+    {
+      title: "Spiralen, i PyTorch",
+      prompt: "<p>Dit netværk fra enhed 3 i 12 linjer. Sammenlign, hvor meget kode du sparede. Eksperimentér derefter: ændr bredden, fjern en ReLU (hvad sker der?), prøv <code>lr=0.1</code> og <code>lr=1e-4</code>.</p>",
+      manual: true,
       starter: R`import numpy as np, torch, torch.nn as nn
 torch.manual_seed(0)
 
-` + SPIRAL + R`
+def make_spiral(n=100, k=3, seed=0):
+    rng = np.random.default_rng(seed)
+    X = np.zeros((n * k, 2)); y = np.zeros(n * k, dtype=int)
+    for c in range(k):
+        ix = range(n * c, n * (c + 1))
+        r = np.linspace(0.0, 1, n)
+        t = np.linspace(c * 4, (c + 1) * 4, n) + rng.normal(size=n) * 0.2
+        X[ix] = np.c_[r * np.sin(t), r * np.cos(t)]
+        y[ix] = c
+    return X, y
+
 X, y = make_spiral()
 X = torch.tensor(X, dtype=torch.float32); y = torch.tensor(y)
 
@@ -139,12 +210,27 @@ for step in range(1001):
     if step % 200 == 0:
         acc = (model(X).argmax(1) == y).float().mean().item()
         print(f"step {step:4d}  loss {loss.item():.4f}  accuracy {acc:.1%}")
-` },
-    { manual: true, title: "A proper experiment: custom Module, validation, dropout", prompt: R`<p>This is how real experiments look: a <code>Module</code> class, a train/validation split, mini-batches with <code>DataLoader</code>, evaluation in <code>eval()</code> mode. Run it, then answer: with dropout 0.3, does validation accuracy beat dropout 0.0? Run 3 seeds before believing any difference — noise is real.</p>`,
+`,
+      hint: ""
+    },
+    {
+      title: "Et rigtigt eksperiment: eget Module, validering, dropout",
+      prompt: "<p>Sådan ser rigtige eksperimenter ud: en <code>Module</code>-klasse, en træning/validering-opdeling, mini-batches med <code>DataLoader</code> og evaluering i <code>eval()</code>-tilstand. Kør den og svar så: slår validerings-nøjagtigheden med dropout 0,3 den med dropout 0,0? Kør 3 seeds, før du tror på nogen forskel — støj er virkelig.</p>",
+      manual: true,
       starter: R`import numpy as np, torch, torch.nn as nn
 from torch.utils.data import TensorDataset, DataLoader
 
-` + SPIRAL + R`
+def make_spiral(n=100, k=3, seed=0):
+    rng = np.random.default_rng(seed)
+    X = np.zeros((n * k, 2)); y = np.zeros(n * k, dtype=int)
+    for c in range(k):
+        ix = range(n * c, n * (c + 1))
+        r = np.linspace(0.0, 1, n)
+        t = np.linspace(c * 4, (c + 1) * 4, n) + rng.normal(size=n) * 0.2
+        X[ix] = np.c_[r * np.sin(t), r * np.cos(t)]
+        y[ix] = c
+    return X, y
+
 class Net(nn.Module):
     def __init__(self, hidden=128, p_drop=0.0):
         super().__init__()
@@ -175,8 +261,13 @@ def run(p_drop, seed, epochs=60):
 for p in [0.0, 0.3]:
     accs = [run(p, s) for s in range(3)]
     print(f"dropout {p}: validation accuracy per seed {[round(a, 3) for a in accs]}  mean {np.mean(accs):.3f}")
-` },
-    { manual: true, title: "Save, load and predict", prompt: R`<p>A trained model is just a dictionary of arrays. Save it, load it into a fresh model, and confirm the predictions are identical. This is how you ship a model.</p>`,
+`,
+      hint: ""
+    },
+    {
+      title: "Gem, indlæs og forudsig",
+      prompt: "<p>En trænet model er bare en dictionary af arrays. Gem den, indlæs den i en ny model, og bekræft, at forudsigelserne er identiske. Sådan sender man en model afsted.</p>",
+      manual: true,
       starter: R`import torch, torch.nn as nn
 torch.manual_seed(0)
 
@@ -192,22 +283,64 @@ print("before loading, same output?", torch.allclose(a(x), b(x)))
 b.load_state_dict(torch.load("model.pt", weights_only=True))
 print("after loading,  same output?", torch.allclose(a(x), b(x)))
 print({k: tuple(v.shape) for k, v in b.state_dict().items()})
-` },
+`,
+      hint: ""
+    }
   ],
   quiz: [
-    { q: "Why call optimizer.zero_grad() every step?", options: ["Saves memory", "backward() accumulates into .grad, so old gradients must be cleared", "It resets the weights", "It is optional"], answer: 1, why: "Same reason your own Value engine needed grad = 0 before each backward()." },
-    { q: "What does model.eval() do?", options: ["Evaluates accuracy", "Switches layers like dropout to inference behaviour", "Freezes all weights", "Moves it to the GPU"], answer: 1, why: "Dropout must be off at test time. (eval() doesn't stop gradients; use torch.no_grad() for that.)" },
-  ],
+    {
+      q: "Hvorfor kalde optimizer.zero_grad() hvert skridt?",
+      options: [
+        "Sparer hukommelse",
+        "backward() akkumulerer i .grad, så gamle gradienter skal ryddes",
+        "Det nulstiller vægtene",
+        "Det er valgfrit"
+      ],
+      answer: 1,
+      why: "Samme grund til, at din egen Value-motor skulle have grad = 0 før hvert backward."
+    },
+    {
+      q: "Hvad gør model.eval()?",
+      options: [
+        "Evaluerer nøjagtighed",
+        "Skifter lag som dropout til inferens-opførsel",
+        "Fryser alle vægte",
+        "Flytter den til GPU'en"
+      ],
+      answer: 1,
+      why: "Dropout skal være slået fra ved test. (eval() stopper ikke gradienter; brug torch.no_grad() til det.)"
+    }
+  ]
 });
 
 add({
-  id: "torch-vision", part: PART, title: "Reading digits: an MLP and a CNN on MNIST", minutes: 50,
-  theory: HOWTO + R`
-<p><b>MNIST</b> is 70,000 handwritten digits (28×28 pixels), the "hello world" of image models. You will train two models and compare: a plain MLP on flattened pixels (~97–98%) and a small <b>convolutional network</b> (~99%) — the convolution lesson from Part 3, learned automatically.</p>
-<p>Use a GPU if you have one (Colab: Runtime → Change runtime type → T4 GPU). On CPU these still finish in a few minutes.</p>
-<p>New pieces: <code>torchvision.datasets.MNIST</code> downloads the data; <code>nn.Conv2d(in_ch, out_ch, kernel)</code>; <code>nn.MaxPool2d(2)</code>; <code>nn.Flatten()</code>. Shape bookkeeping is the main skill — the code prints shapes so you can follow along.</p>`,
+  id: "torch-vision",
+  unit: 6,
+  title: "Læs cifre: en MLP og en CNN på MNIST",
+  minutes: 50,
+  cards: [
+    "<warn><b>Disse opgaver kører uden for browseren.</b> To nemme veje: (1) <b>Google Colab</b> — åbn colab.research.google.com, lav en ny notebook, indsæt koden i en celle og tryk Shift+Enter (Runtime → Change runtime type → GPU giver en gratis GPU). (2) Din egen pc: <code>pip install torch torchvision</code>, gem koden som en <code>.py</code>-fil og kør <code>python fil.py</code>. Tryk «Jeg har kørt den og forstået den», når du har set outputtet og kan forklare hver linje. <b>Ændr så noget og forudsig, hvad der sker</b> — det er dér, læringen sker.</warn>",
+    R`<say><b>MNIST</b> er 70.000 håndskrevne cifre (28×28 pixels) — «hello world» for billedmodeller. Du træner to modeller og sammenligner: en almindelig MLP på fladgjorte pixels (~97–98 %) og et lille <b>foldningsnetværk</b> (~99 %) — foldningslektionen fra enhed 3, nu lært automatisk.</say>
+<flow>Billede (1, 28, 28){g} => Conv + ReLU + Pool{bl} => Conv + ReLU + Pool{bl} => Flatten{p} => Linear + ReLU{p} => 10 klasser{o}</flow>`,
+    R`<p>Brug en GPU, hvis du har en (Colab: Runtime → Change runtime type → T4 GPU). På CPU går det stadig på et par minutter.</p>
+<p>Nye brikker: <code>torchvision.datasets.MNIST</code> henter data; <code>nn.Conv2d(ind_kanaler, ud_kanaler, kerne)</code>; <code>nn.MaxPool2d(2)</code>; <code>nn.Flatten()</code>. Formregnskab er hovedfærdigheden — koden printer former, så du kan følge med.</p>`,
+    {
+      q: "Hvorfor slår en CNN normalt en MLP på billeder med færre parametre?",
+      options: [
+        "Den træner længere",
+        "Foldninger deler vægte på tværs af positioner og udnytter lokal struktur",
+        "Den bruger en bedre optimerer",
+        "Den ignorerer de fleste pixels"
+      ],
+      answer: 1,
+      why: "Vægtdeling (translationsækvivarians) er et stærkt indbygget gæt, som tilfældigvis passer på billeder."
+    }
+  ],
   tasks: [
-    { manual: true, title: "MNIST with an MLP", prompt: R`<p>Train and report the test accuracy. Then answer: how many parameters does it have? (<code>sum(p.numel() for p in model.parameters())</code>; you wrote the formula in Part 1.)</p>`,
+    {
+      title: "MNIST med en MLP",
+      prompt: "<p>Træn og rapportér testnøjagtigheden. Svar så: hvor mange parametre har den? (<code>sum(p.numel() for p in model.parameters())</code>; du skrev formlen i enhed 1.)</p>",
+      manual: true,
       starter: R`import torch, torch.nn as nn
 from torchvision import datasets, transforms
 from torch.utils.data import DataLoader
@@ -237,8 +370,13 @@ for epoch in range(3):
         x, y = x.to(dev), y.to(dev)
         opt.zero_grad(); loss_fn(model(x), y).backward(); opt.step()
     print(f"epoch {epoch + 1}: test accuracy {evaluate():.2%}")
-` },
-    { manual: true, title: "MNIST with a CNN", prompt: R`<p>Same data, now with convolutions. Follow the shapes in the comments. Then try to push past 99.2% by changing one thing at a time (more channels, dropout, more epochs, a learning-rate schedule). Keep notes of what helped: that is real research practice.</p>`,
+`,
+      hint: ""
+    },
+    {
+      title: "MNIST med en CNN",
+      prompt: "<p>Samme data, nu med foldninger. Følg formerne i kommentarerne. Prøv så at komme over 99,2 % ved at ændre én ting ad gangen (flere kanaler, dropout, flere epoker, et læringsrate-skema). Før notater over, hvad der hjalp: det er rigtig forskningspraksis.</p>",
+      manual: true,
       starter: R`import torch, torch.nn as nn
 from torchvision import datasets, transforms
 from torch.utils.data import DataLoader
@@ -273,22 +411,59 @@ for epoch in range(3):
         x, y = x.to(dev), y.to(dev)
         opt.zero_grad(); loss_fn(model(x), y).backward(); opt.step()
     print(f"epoch {epoch + 1}: test accuracy {evaluate():.2%}")
-` },
+`,
+      hint: ""
+    }
   ],
   quiz: [
-    { q: "Why does the CNN usually beat the MLP on images with fewer parameters?", options: ["It trains longer", "Convolutions share weights across positions and exploit local structure", "It uses a better optimizer", "It ignores most pixels"], answer: 1, why: "Weight sharing (translation equivariance) is a strong built-in assumption that happens to be true for images." },
-    { q: "You tune dropout by watching test accuracy across 30 trials. What's wrong?", options: ["Nothing", "You're overfitting to the test set; use a separate validation set", "Dropout can't be tuned", "30 trials is too few"], answer: 1, why: "Every look at the test set while choosing settings leaks it into your decisions." },
-  ],
+    {
+      q: "Hvorfor slår CNN'en normalt MLP'en på billeder med færre parametre?",
+      options: [
+        "Den træner længere",
+        "Foldninger deler vægte på tværs af positioner og udnytter lokal struktur",
+        "Den bruger en bedre optimerer",
+        "Den ignorerer de fleste pixels"
+      ],
+      answer: 1,
+      why: "Vægtdeling (translationsækvivarians) er en stærk indbygget antagelse, der tilfældigvis passer på billeder."
+    },
+    {
+      q: "Du tuner dropout ved at se på testnøjagtighed over 30 forsøg. Hvad er galt?",
+      options: [
+        "Intet",
+        "Du overfitter til testsættet; brug et separat valideringssæt",
+        "Dropout kan ikke tunes",
+        "30 forsøg er for få"
+      ],
+      answer: 1,
+      why: "Hvert kig på testsættet, mens du vælger indstillinger, lader det sive ind i dine beslutninger."
+    }
+  ]
 });
 
 add({
-  id: "torch-gpt", part: PART, title: "Build and train a tiny GPT", minutes: 90,
-  theory: HOWTO + R`
-<p>This is the finale: a complete <b>GPT-style language model</b> — the same architecture family as ChatGPT, tiny. It is the NumPy transformer block you wrote in Part 5, in PyTorch, plus an embedding layer, a stack of blocks, and a training loop on text. About 70 lines.</p>
-<p>It trains on a text file (default: tiny Shakespeare, 1 MB, downloaded automatically; put any <code>input.txt</code> next to the script to use your own text). On a free Colab GPU, 3000 steps takes a few minutes and the output goes from random letters to Shakespeare-shaped nonsense with plausible words and speaker names. It will not be wise — it is ~1.8 million parameters — but it learns real structure, and you will have <i>built the thing</i>.</p>
-<p>Things to try afterwards (each is a real experiment): double <code>d</code>; add layers; train 10× longer; lower the temperature when generating; swap in a different text (your own chat history, code, songs); compare validation loss against a bigram model from Part 5. Write down numbers.</p>`,
+  id: "torch-gpt",
+  unit: 6,
+  title: "Byg og træn en lille GPT",
+  minutes: 90,
+  cards: [
+    "<warn><b>Disse opgaver kører uden for browseren.</b> To nemme veje: (1) <b>Google Colab</b> — åbn colab.research.google.com, lav en ny notebook, indsæt koden i en celle og tryk Shift+Enter (Runtime → Change runtime type → GPU giver en gratis GPU). (2) Din egen pc: <code>pip install torch torchvision</code>, gem koden som en <code>.py</code>-fil og kør <code>python fil.py</code>. Tryk «Jeg har kørt den og forstået den», når du har set outputtet og kan forklare hver linje. <b>Ændr så noget og forudsig, hvad der sker</b> — det er dér, læringen sker.</warn>",
+    R`<say>Det store finale: en komplet <b>GPT-lignende sprogmodel</b> — samme arkitekturfamilie som ChatGPT, bare lille. Det er den NumPy-transformer-blok, du skrev i enhed 5, i PyTorch, plus et embedding-lag, en stak blokke og en træningsløkke på tekst. Cirka 70 linjer.</say>
+<flow>tegn{g} => embedding + position{bl} => 4 × transformer-blok{p} => LayerNorm{bl} => logits for næste tegn{o}</flow>`,
+    R`<p>Den træner på en tekstfil (standard: lille Shakespeare, 1 MB, hentes automatisk; læg en egen <code>input.txt</code> ved siden af scriptet for at bruge din egen tekst). På en gratis Colab-GPU tager 3000 skridt nogle minutter, og outputtet går fra tilfældige bogstaver til Shakespeare-agtig volapyk med troværdige ord og talernavne. Den bliver ikke klog — den har ~1,8 millioner parametre — men den lærer ægte struktur, og du har <i>bygget tingen</i>.</p>
+<tip><b>Ting at prøve bagefter</b> (hver er et rigtigt eksperiment): fordobl <code>d</code>; tilføj lag; træn 10× længere; sænk temperaturen ved generering; brug en anden tekst (din egen chathistorik, kode, sange); sammenlign valideringstabet med bigram-modellen fra enhed 5. Skriv tallene ned.</tip>`,
+    {
+      q: "Den lille GPT har V = 65 tegn. Hvilket valideringstab ville ren gætning give?",
+      options: ["0", "ln(65) ≈ 4,17", "65", "1"],
+      answer: 1,
+      why: "Ensartet over 65 muligheder: −log(1/65) = ln 65. Alt markant under det betyder, at den har lært noget."
+    }
+  ],
   tasks: [
-    { manual: true, title: "Train the tiny GPT", prompt: R`<p>Run it. Watch the validation loss fall (it starts near ln(65) ≈ 4.2). After training it prints generated text. Compare against what a bigram model (Part 5) produced.</p>`,
+    {
+      title: "Træn den lille GPT",
+      prompt: "<p>Kør den. Se valideringstabet falde (det starter nær ln(65) ≈ 4,2). Efter træningen udskriver den genereret tekst. Sammenlign med, hvad en bigram-model (enhed 5) producerede.</p>",
+      manual: true,
       starter: R`import os, urllib.request
 import torch, torch.nn as nn, torch.nn.functional as F
 torch.manual_seed(0)
@@ -366,40 +541,96 @@ for step in range(steps + 1):
 # ---------- generate ----------
 out = model.generate(torch.zeros((1, 1), dtype=torch.long, device=dev), 500)[0].tolist()
 print("".join(chars[i] for i in out))
-` },
+`,
+      hint: ""
+    }
   ],
   quiz: [
-    { q: "The tiny GPT has V = 65 characters. What validation loss would pure guessing give?", options: ["0", "ln(65) ≈ 4.17", "65", "1"], answer: 1, why: "Uniform over 65 options: -log(1/65) = ln 65. Anything meaningfully below that means it has learned something." },
-    { q: "What is the difference between this and a frontier chatbot, structurally?", options: ["Completely different design", "Mostly scale (parameters, data, compute) plus fine-tuning on instructions/feedback", "A different programming language", "They use no attention"], answer: 1, why: "The core is the same transformer recipe. Scale and post-training (instruction tuning, RLHF) are what changed." },
-  ],
+    {
+      q: "Den lille GPT har V = 65 tegn. Hvilket valideringstab ville ren gætning give?",
+      options: ["0", "ln(65) ≈ 4,17", "65", "1"],
+      answer: 1,
+      why: "Ensartet over 65 muligheder: -log(1/65) = ln 65. Alt markant under det betyder, at den har lært noget."
+    },
+    {
+      q: "Hvad er forskellen mellem dette og en frontier-chatbot, strukturelt?",
+      options: [
+        "Helt anderledes design",
+        "Mest skala (parametre, data, regnekraft) plus finjustering på instruktioner/feedback",
+        "Et andet programmeringssprog",
+        "De bruger ikke attention"
+      ],
+      answer: 1,
+      why: "Kernen er den samme transformer-opskrift. Skala og efter-træning (instruktions-tuning, RLHF) er det, der er ændret."
+    }
+  ]
 });
 
 add({
-  id: "capstone", part: "Part 7 · Show it off", title: "Capstone: your own research, honestly reported", minutes: 120,
-  theory: R`
-<p>You now know how a neural network works from the lowest level up — counting, gradients, backprop, autograd, attention, a GPT. That is more than most people who say "I do AI". The last step is to <b>show it</b>.</p>
-<h3>What impresses technical people (and investors who ask them)</h3>
-<ul>
-<li><b>A public repo with code you wrote</b> — your exported solutions plus one real experiment.</li>
-<li><b>One clean, honest experiment</b> with a baseline, several seeds, and the numbers on data the model never trained on. Reporting a negative result clearly is <i>more</i> credible than hype.</li>
-<li><b>A short write-up</b>: question, what you did, results table, what you'd do next, what could be wrong.</li>
-<li>The ability to explain it in one minute without jargon — try it on a friend.</li>
-</ul>
-<h3>Project ideas (pick one; small and finished beats big and vague)</h3>
-<ol>
-<li><b>Scaling mini-study:</b> train the tiny GPT at 3 sizes (d = 64, 128, 256) for the same steps; plot validation loss vs parameter count. Is it a straight line on a log-log plot?</li>
-<li><b>Bigram vs GPT:</b> measure perplexity of the Part 5 bigram, a small MLP language model, and the GPT on the same held-out text. Where does each win?</li>
-<li><b>Learning-rate lab:</b> sweep lr over 6 values × 3 seeds on MNIST; plot the mean and the spread. Show why one seed can mislead.</li>
-<li><b>Memory vs weights:</b> give a small model a lookup table of counted n-grams and measure whether it helps on text it has never seen. (Careful: the honest control is the same model without the table.)</li>
-<li><b>Your own data:</b> train a classifier on something you care about (game screenshots, your own writing vs. text from the internet, ...).</li>
-</ol>`,
+  id: "capstone",
+  unit: 7,
+  title: "Afslutning: din egen forskning, ærligt rapporteret",
+  minutes: 120,
+  cards: [
+    R`<say>Du ved nu, hvordan et neuralt netværk virker fra det laveste niveau og op — optælling, gradienter, backprop, autograd, attention, en GPT. Det er mere end de fleste, der siger «jeg arbejder med AI». Sidste skridt er at <b>vise det frem</b>.</say>
+<h2>Hvad imponerer fagfolk (og investorer, der spørger dem)</h2>
+<ul><li><b>Et offentligt repo med kode, du selv har skrevet</b> — dine eksporterede løsninger plus ét rigtigt eksperiment.</li>
+<li><b>Ét rent, ærligt eksperiment</b> med en basislinje, flere seeds og tal på data, modellen aldrig har trænet på. At rapportere et negativt resultat klart er <i>mere</i> troværdigt end hype.</li>
+<li><b>En kort rapport</b>: spørgsmål, hvad du gjorde, resultattabel, hvad du ville gøre næste gang, hvad der kunne være forkert.</li>
+<li>Evnen til at forklare det på ét minut uden fagsprog — prøv på en ven.</li></ul>`,
+    R`<h2>Projektidéer (vælg én; lille og færdig slår stor og vag)</h2>
+<ol><li><b>Skalerings-mini-studie:</b> træn den lille GPT i 3 størrelser (d = 64, 128, 256) med samme antal skridt; plot valideringstab mod parameterantal. Er det en ret linje på et log-log-plot?</li>
+<li><b>Bigram mod GPT:</b> mål perplexiteten for bigram-modellen fra enhed 5, en lille MLP-sprogmodel og GPT'en på den samme tilbageholdte tekst. Hvor vinder hver?</li>
+<li><b>Læringsrate-laboratorium:</b> kør lr over 6 værdier × 3 seeds på MNIST; plot gennemsnit og spredning. Vis, hvorfor ét seed kan føre dig vild.</li>
+<li><b>Hukommelse mod vægte:</b> giv en lille model en opslagstabel af optalte n-grammer, og mål om den hjælper på tekst, den aldrig har set. (Pas på: den ærlige kontrol er den samme model uden tabellen.)</li>
+<li><b>Dine egne data:</b> træn en klassifikator på noget, du interesserer dig for (spilskærmbilleder, din egen skrivning mod tekst fra nettet, …).</li></ol>`,
+    {
+      q: "Din nye idé slår basislinjen i én kørsel. Hvad gør du, før du påstår, at den virker?",
+      options: [
+        "Udgiver med det samme",
+        "Gentager med flere seeds og tjekker, at forskellen er større end seed-til-seed-støjen",
+        "Hæver læringsraten",
+        "Sletter basislinjen"
+      ],
+      answer: 1,
+      why: "Én kørsel kan vinde ved held. Hvis seedsene varierer med 1 %, og din gevinst er 0,5 %, har du ikke lært noget."
+    }
+  ],
   tasks: [
-    { manual: true, title: "Export and publish your solutions", prompt: R`<p>Click <b>Export my code</b> in the left sidebar: it downloads every exercise you solved as one Python file. Put it in a new GitHub repository (github.com → New repository), with a README line per Part describing what you built. A repo where every commit is something you wrote is proof of work.</p>`, starter: "" },
-    { manual: true, title: "Run one honest experiment", prompt: R`<p>Pick a project idea above. Rules: (1) decide the question <i>before</i> running; (2) always have a baseline; (3) run at least 3 seeds and report mean and spread; (4) measure on data the model did not train on; (5) write down what you expected, what happened, and one reason you might be wrong.</p>`, starter: "" },
-    { manual: true, title: "Write a one-page report", prompt: R`<p>Use this skeleton in your repo's README: <b>Question</b> (one sentence) · <b>Setup</b> (data, model, settings) · <b>Results</b> (a small table with mean ± spread) · <b>What I learned</b> · <b>Limitations</b> (what could make this wrong) · <b>Next step</b>. Keep it under one page. Then explain it out loud in one minute to someone who has never heard of AI.</p>`, starter: "" },
+    {
+      title: "Eksportér og udgiv dine løsninger",
+      prompt: "<p>Klik på <b>Eksportér min kode</b> på forsiden: den downloader hver opgave, du har løst, som én Python-fil. Læg den i et nyt GitHub-repository (github.com → New repository) med en README-linje for hver enhed, der beskriver, hvad du byggede. Et repo, hvor hver commit er noget, du selv skrev, er bevis på arbejde.</p>",
+      manual: true,
+      starter: "",
+      hint: ""
+    },
+    {
+      title: "Kør ét ærligt eksperiment",
+      prompt: "<p>Vælg en projektidé ovenfor. Regler: (1) beslut spørgsmålet <i>før</i> du kører; (2) hav altid en basislinje; (3) kør mindst 3 seeds og rapportér gennemsnit og spredning; (4) mål på data, modellen ikke har trænet på; (5) skriv ned, hvad du forventede, hvad der skete, og én grund til, at du kan tage fejl.</p>",
+      manual: true,
+      starter: "",
+      hint: ""
+    },
+    {
+      title: "Skriv en rapport på én side",
+      prompt: "<p>Brug dette skelet i dit repos README: <b>Spørgsmål</b> (én sætning) · <b>Opsætning</b> (data, model, indstillinger) · <b>Resultater</b> (en lille tabel med gennemsnit ± spredning) · <b>Hvad jeg lærte</b> · <b>Begrænsninger</b> (hvad kunne gøre det forkert) · <b>Næste skridt</b>. Hold den under én side. Forklar den derefter højt på ét minut til en, der aldrig har hørt om AI.</p>",
+      manual: true,
+      starter: "",
+      hint: ""
+    }
   ],
   quiz: [
-    { q: "Your new idea beats the baseline in one run. What do you do before claiming it works?", options: ["Publish immediately", "Repeat with several seeds and check the gap is larger than the seed-to-seed noise", "Increase the learning rate", "Delete the baseline"], answer: 1, why: "A single run can win by luck. If the seeds differ by 1% and your gain is 0.5%, you have learned nothing." },
-  ],
+    {
+      q: "Din nye idé slår basislinjen i én kørsel. Hvad gør du, før du påstår, at den virker?",
+      options: [
+        "Udgiver straks",
+        "Gentager med flere seeds og tjekker, at forskellen er større end seed-til-seed-støjen",
+        "Hæver læringsraten",
+        "Sletter basislinjen"
+      ],
+      answer: 1,
+      why: "Én kørsel kan vinde ved held. Hvis seedsene varierer med 1 %, og din gevinst er 0,5 %, har du ikke lært noget."
+    }
+  ]
 });
 })();
